@@ -51,6 +51,7 @@ function M(k){
     case 'pla': return S({color:0xe9e5dd,roughness:.75});
     case 'plaDark': return S({color:0x3a3f4b,roughness:.7});
     case 'box': return S({color:0xf1eee8,roughness:.85,transparent:true,opacity:1});
+    case 'boxTL': return new T.MeshPhysicalMaterial({color:0xf4f1ea,roughness:.55,transmission:0,transparent:true,opacity:.5,depthWrite:false,side:T.DoubleSide});   // v6.3 半透明 PLA（后盒、后盖）
     case 'nylon': return S({color:0xf3efe2,roughness:.6});
     case 'pcbBlack': return S({color:0x16181d,roughness:.6});
     case 'pcbGreen': return S({color:0x1e6b3d,roughness:.6});
@@ -62,7 +63,7 @@ function M(k){
     case 'blueCap': return S({color:0x2f63c9,roughness:.5});
     case 'termGreen': return S({color:0x2e9a5a,roughness:.5});
     case 'white': return S({color:0xf5f5f5,roughness:.5});
-    case 'magnet': return S({color:0x8f949c,metalness:.9,roughness:.2});
+    case 'magnet': return S({color:0xb8bec8,metalness:.9,roughness:.18});
     case 'red': return S({color:0xb22a2a,roughness:.5});
     case 'cap': return S({color:0x1d3b78,roughness:.4});
     case 'resistor': return S({color:0xd8c39a,roughness:.6});
@@ -209,8 +210,9 @@ part(dev,{name:'唱臂塔座',cat:'唱臂',src:'打印 + 购买',spec:'打印（
   g.add(cylZ(18,0,4,m,px,py,48)); g.add(cylZ(18,4,10,m,px,py,48,13.5)); g.add(cylZ(13.5,10,TOWER_H,m,px,py,48));
   const c=Math.cos(A_ON), s=Math.sin(A_ON), lx=-17.25, ly=6.975;              // 限位块（唱臂局部 x −19.5…−15，y 4.95…9）
   g.add(boxZ(4.5,4.05,0,25.6,m,px+lx*c-ly*s,py+lx*s+ly*c,A_ON));
-  g.add(hexZ(13,0,6.5,M('steel'),px,py));
-  g.add(hexZ(5.5,TOWER_H-1.6-.4-2.4,TOWER_H-2,M('steel'),hallArmPos[0],hallArmPos[1])); });   // v6.1 磁吸定位钢螺母
+  g.add(hexZ(13,0,6.5,M('steel'),px,py)); });
+part(dev,{name:'磁吸定位钢螺母（M3 碳钢）',cat:'唱臂',src:'购买',spec:'v6.1：M3 普通六角螺母（对边 5.5、厚 2.4），必须是能被磁铁吸住的碳钢。平放在塔座顶面霍尔六角槽的最底下，上面贴胶布、再放霍尔。唱臂推到播放位置时，枢轴套底面的臂磁铁正好停在它正上方（隔 3.6 mm）被轻轻吸住',step:ST.tower,ex:2.5},g=>{
+  g.add(hexZ(5.5,TOWER_H-1.6-.4-2.4,TOWER_H-2,M('steel'),hallArmPos[0],hallArmPos[1])); });
 part(dev,{name:'唱臂霍尔（开关）',cat:'传感',src:'购买',spec:'A3144（TO-92S 4 × 3 × 1.5），印字面朝上平放在塔座顶部六角槽里、压在钢螺母（贴了胶布）上面（A_ON − 90°、R9.6，被轴套法兰盖住一半没关系，塑料不挡磁场）；唱臂推到限位块时，枢轴套底面的磁铁正好转到它上方 → A5 读到低电平 = 播放 + 唱针灯亮；同时磁铁被下面的钢螺母轻轻吸住（磁吸定位）',step:ST.tower,ex:2.5},g=>{
   const h=hall(); h.position.set(hallArmPos[0],hallArmPos[1],TOWER_H-1.6); h.rotation.z=A_HALL; g.add(h); });
 part(dev,{name:'地图盘零点霍尔',cat:'传感',src:'购买',spec:'A3144，塞进底板 180° 处 4.3 × 3.2 方孔，印字面朝前、与正面齐平，背面点胶；地图盘背面磁铁每天经过一次 → A1 校零',step:ST.tower,ex:1},g=>{
@@ -219,15 +221,15 @@ part(dev,{name:'地图盘零点霍尔',cat:'传感',src:'购买',spec:'A3144，�
 // 5 后盒 + 中心螺纹管
 part(dev,{name:'中心螺纹管 + 螺母 A、B',cat:'结构',src:'购买',spec:'从腿用的 1/8 IP 灯管上切 29 mm（外径 10.3，内径约 7）；螺母 A 在底板正面、螺母 B 在后盒里，把底板和后盒夹紧；扬声器线从管内穿过',step:ST.rear,ex:0},g=>{
   g.add(ringZ(5.15,3.6,-12.8,16.2,M('brass'),0,0,32)); g.add(hexZ(14.3,0,3.2,M('brass'))); g.add(hexZ(14.3,-PL.t-3-3.2,-PL.t-3,M('brass'))); });
-part(dev,{name:'后盒',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø120 × 40（壁厚 2，前壁 3）；前壁贴住底板背面，靠螺母 B + 3 颗 #6×1/2" 钣金自攻螺丝防转（和底板 R40 的 3 个孔对齐，中心连接不变）；前壁内有 4 根洞洞板定位销（对准 Uno 安装孔）和 1 块 ULN2003 垫块；前壁开 3 个走线缺口，侧壁朝下开 USB 线缺口',step:ST.rear,ex:-1.2,box:true},g=>{
-  const m=M('box'); g.add(ringZ(RB.R,6,-PL.t-3,-PL.t,m));
+part(dev,{name:'后盒',cat:'结构',src:'打印',spec:'v6.3 用半透明 PLA 打印（能隐约看到里面的电路和灯）：Ø120 × 40（壁厚 2，前壁 3）；前壁贴住底板背面，靠螺母 B + 3 颗 #6×1/2" 钣金自攻螺丝防转（和底板 R40 的 3 个孔对齐，中心连接不变）；前壁内有 4 根洞洞板定位销（对准 Uno 安装孔）和 1 块 ULN2003 垫块；前壁开 3 个走线缺口，侧壁朝下开 USB 线缺口',step:ST.rear,ex:-1.2,box:true},g=>{
+  const m=M('boxTL'); g.add(ringZ(RB.R,6,-PL.t-3,-PL.t,m));
   const sh=new T.Shape(), a0=USB_A+4/RB.R, a1=USB_A-4/RB.R+2*PI;            // 侧壁留出 USB 缺口（宽约 7）
   sh.absarc(0,0,RB.R,a0,a1,false); sh.absarc(0,0,RB.R-2,a1,a0,true);
   g.add(extZ(sh,-46,-29,m)); g.add(ringZ(RB.R,RB.R-2,-29,-PL.t-3,m));
   [90,210,330].forEach(a=>{const [x,y]=pol(a*D2R,40); g.add(cylZ(2.75,0,2,M('steel'),x,y,16)); g.add(cylZ(4,-PL.t-9,-PL.t-3,m,x,y,16));});
   g.add(boxZ(24,18,-18,-PL.t-3,m,ULN_C[0],ULN_C[1])); });                   // ULN2003 垫块
-part(dev,{name:'后盖',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø120 × 2，3 颗 #6×3/8" 盘头钣金螺丝拧进后盒边沿的螺丝座；随时可以打开检修电路',step:ST.wire,ex:-3,box:true},g=>{
-  g.add(cylZ(RB.R,-48,-46,M('box'),0,0,96)); });
+part(dev,{name:'后盖',cat:'结构',src:'打印',spec:'v6.3 和后盒一样用半透明 PLA 打印：Ø120 × 2，3 颗 #6×3/8" 盘头钣金螺丝拧进后盒边沿的螺丝座；随时可以打开检修电路',step:ST.wire,ex:-3,box:true},g=>{
+  g.add(cylZ(RB.R,-48,-46,M('boxTL'),0,0,96)); });
 
 // 6 电路（Arduino Uno 原型扩展板竖放，元件面朝后盖；洞洞板坐标 px,py → 底板坐标 (BC.x − px, py)）
 const BC=[-16.34,0], ZB=-20, ZH=ZB-1.6-8.5;   // 洞洞板正面 z、排母顶面 z
@@ -283,7 +285,9 @@ const mapTex0=makeMapTexture(MAP.R,FB.R+4);
 part(mapRotor,{name:'地图盘',cat:'唱片',src:'激光切割 + 雕刻',spec:'1/8" 透明浇铸亚克力 Ø240，中孔 Ø30；背面镜像雕刻环形世界地图（从正面透过亚克力看）；背面 180° 经线 R100 处用 AB 胶贴 Ø6×2 磁铁；24 小时转一圈',step:ST.map,ex:1,disc:true,mapTex:true},g=>{
   const fm=new T.MeshStandardMaterial({map:mapTex0,transparent:true,roughness:.5,depthWrite:false,side:T.DoubleSide});
   const m=ringZ(MAP.R,MAP.rIn,MAP.z0,MAP.z0+MAP.t,[fm,M('acrylicEdge')],0,0,160); m.renderOrder=2; g.add(m);
-  g.add(cylZ(3,MAP.z0-2,MAP.z0,M('magnet'),-MAG_R,0,20)); });
+  });
+part(mapRotor,{name:'地图盘磁铁 Ø6×2（钕磁铁）',cat:'唱片',src:'已有',spec:'N52 Ø6 × 2，AB 胶粘在地图盘背面 180° 经线、离中心 100 mm 的小圆圈上（记号点朝底板）。跟着地图盘转，每天经过一次底板上的零点霍尔 → 校零',step:ST.map,ex:1,disc:true},g=>{
+  g.add(cylZ(3,MAP.z0-2,MAP.z0,M('magnet'),-MAG_R,0,24)); });
 // 10 前盒
 part(dev,{name:'螺母 C、D + 前盒底座',cat:'结构',src:'购买 + 打印',spec:'螺母 C 拧在地图盘中孔里（不碰地图盘），前盒底座（PETG Ø84 × 2.5，朝前 3 根螺丝柱（#6 自攻底孔））套上，螺母 D 锁紧；底座离地图盘 2.8 mm',step:ST.front,ex:3,box:true},g=>{
   g.add(hexZ(14.3,FB.z0-3.2,FB.z0,M('brass'))); { const r=ringZ(FB.R,5.4,FB.z0,FB.z0+2.5,M('box')); r.userData.capOnly=true; g.add(r); } g.add(hexZ(14.3,FB.z0+2.5,FB.z0+5.7,M('brass'))); });
@@ -305,22 +309,23 @@ part(dev,{alt:'bird',name:'前盒 · 小鸟造型（v7 试做）',cat:'结构',s
 
 // 11 唱臂
 let ledGlow=[];
-part(arm,{name:'唱臂',cat:'唱臂',src:'打印 + 购买',spec:`唱臂只在板面内转动，不上下抬。臂管：碳纤维管 Ø6/Ø4 切成两段：前段 86.9 mm（枢轴套 → 唱头），后段 36.5 mm（枢轴套 → 配重球），AB 胶固定；枢轴套 Ø27 × 10 + 两侧 Ø10 管套（内孔 Ø11.2），套在打印轴套外面转，底面嵌 Ø6×2 磁铁（在侧面，不在管子下面）；配重球 Ø30，空腔放 M8 螺母，调到略偏后重，唱臂会自己轻轻靠在限位块上；唱针和唱头一起打印（圆锥，针尖 Ø1.2），针尖离地图盘约 1.5 mm 不接触；唱针前 5.5 mm 埋一颗 5 mm 草帽白光 LED 朝下照，两根线从前段碳管里穿到枢轴套，再从前管套底面垂到底板穿线孔；顶上 M8 尼龙垫圈（外径 25）+ M8-40 法兰螺栓压住轴套`,step:ST.arm,ex:3},g=>{
+part(arm,{name:'唱臂',cat:'唱臂',src:'打印 + 购买',spec:`唱臂只在板面内转动，不上下抬。臂管：碳纤维管 Ø6/Ø4 切成两段：前段 86.9 mm（枢轴套 → 唱头），后段 36.5 mm（枢轴套 → 配重球），AB 胶固定；枢轴套 Ø27 × 10 + 两侧 Ø10 管套（内孔 Ø11.2），套在打印轴套外面转，底面嵌 Ø6×2 磁铁（在侧面，不在管子下面）；配重球 Ø30，空腔放 M8 螺母，调到略偏后重，唱臂会自己轻轻靠在限位块上；唱针和唱头一起打印（圆锥，v6.3 针尖改成 Ø2 圆球），针尖离地图盘 2.5 mm 不接触；唱针前 5.5 mm 埋一颗 5 mm 草帽白光 LED 朝下照，两根线从前段碳管里穿到枢轴套，再从前管套底面垂到底板穿线孔；顶上 M8 尼龙垫圈（外径 25）+ M8-40 法兰螺栓压住轴套`,step:ST.arm,ex:3},g=>{
   const zh=TOWER_H+1.6, zt=zh+5;                                                   // 枢轴套底面（轴套法兰之上）与臂管中心
   g.add(ringZ(10,4.2,TOWER_H,zh,M('plaDark'))); g.add(ringZ(5.5,4.2,zh,zh+10.2,M('plaDark')));      // 打印轴套
   const xcyl=(x0,x1,r,m,seg=24)=>{const t=new T.Mesh(new T.CylinderGeometry(r,r,x1-x0,seg),m); t.rotation.z=PI/2; t.position.set((x0+x1)/2,0,zt); return t;};
   g.add(ringZ(13.5,5.6,zh,zh+10,M('pla'),0,0,48)); g.add(xcyl(13,24,5,M('pla'),32)); g.add(xcyl(-20,-13,5,M('pla'),32));   // 枢轴套 + 两侧管套
-  g.add(cylZ(3,zh-.01,zh+2,M('magnet'),0,-ARM_MAG_R,16));
   g.add(ringZ(12.5,4.2,zh+10.2,zh+12.2,M('nylon'))); g.add(cylZ(8.5,zh+12.2,zh+13.7,M('steel'),0,0,32)); g.add(hexZ(12,zh+13.7,zh+20.2,M('steel')));
   g.add(xcyl(16.6,ARM_L-1,3,M('black'),16)); g.add(xcyl(-43,-6.6,3,M('black'),16));
   const ball=new T.Mesh(new T.SphereGeometry(15,32,20),M('pla')); ball.scale.x=26/30; ball.position.set(-46,0,zt); g.add(ball);
-  g.add(boxZ(21.6,12,zh,zh+10,M('pla'),ARM_L-.2,0)); g.add(cylZ(.6,MAP.z0+MAP.t+1.5,zh,M('pla'),ARM_L,0,16,2));
+  g.add(boxZ(21.6,12,zh,zh+10,M('pla'),ARM_L-.2,0)); { const zt=MAP.z0+MAP.t+2.5; g.add(cylZ(1,zt+1,zh,M('pla'),ARM_L,0,16,2)); const b=new T.Mesh(new T.SphereGeometry(1,16,10),M('pla')); b.position.set(ARM_L,0,zt+1); g.add(b); }   // v6.3 唱针：根部 Ø4 → Ø2 圆球针尖，离地图盘 2.5
   const lx=ARM_L+5.5, zMap=MAP.z0+MAP.t;
   g.add(cylZ(2.5,zh-.4,zh+1,new T.MeshBasicMaterial({color:0xfff6dc}),lx,0,20));                       // LED 头
   const cone=cylZ(22,zMap+.2,zh-.4,new T.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:.10,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),lx,0,40,2.5);
   const spot=cylZ(22,zMap+.05,zMap+.25,new T.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending}),lx,0,48);
   cone.userData.base=.10; spot.userData.base=.22; g.add(cone); g.add(spot); ledGlow=[cone,spot];
   const lw=new T.Mesh(new T.CylinderGeometry(.5,.5,zh-8,8),W(WC.red)); lw.rotation.x=PI/2; lw.position.set(15,0,(zh+8)/2); g.add(lw); });   // 灯线从前管套底面垂下
+part(arm,{name:'臂磁铁 Ø6×2（钕磁铁）',cat:'唱臂',src:'已有',spec:'N52 Ø6 × 2，AB 胶嵌在唱臂枢轴套底面侧边的小坑里（离转轴 9.6 mm，在管子侧面、不在管子下面），记号点朝下，和底面齐平。它跟着唱臂一起转：唱臂推到播放位置时正好停在塔座里的唱臂霍尔和钢螺母正上方 → 霍尔触发 = 播放；钢螺母把它轻轻吸住 = 磁吸定位',step:ST.arm,ex:3},g=>{
+  const zh=TOWER_H+1.6; g.add(cylZ(3,zh-.01,zh+2,M('magnet'),0,-ARM_MAG_R,24)); });
 part(dev,{name:'唱臂托架',cat:'唱臂',src:'打印',spec:'打印（PLA 或 PETG）：底盘 Ø16 + 立柱 Ø8 + U 形托槽（高 27）；一颗 #6×1/2" 盘头钣金螺丝从背面拧进底部，托槽顺着唱臂方向；唱臂抬起后搁在这里 = 关机',step:ST.arm,ex:3},g=>{
   const [x,y]=[PIVOT[0]+(ARM_L-14)*Math.cos(A_OFF), PIVOT[1]+(ARM_L-14)*Math.sin(A_OFF)], [bx,by]=[PIVOT[0]+(ARM_L-19)*Math.cos(A_OFF), PIVOT[1]+(ARM_L-19)*Math.sin(A_OFF)];
   g.add(cylZ(8,0,2,M('pla'),x,y,24)); g.add(cylZ(4,2,TOWER_H,M('pla'),x,y,24)); g.add(boxZ(12,9,TOWER_H,TOWER_H+3.6,M('pla'),bx,by,A_OFF)); });

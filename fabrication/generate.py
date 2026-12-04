@@ -10,8 +10,8 @@ from manifold3d import Manifold as M, CrossSection as CS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LASER = os.path.join(HERE, 'laser')
-PRINT = os.path.join(HERE, 'print_v6_2')   # v6.2：驱动轮改成带 O 型圈的槽轮（前后夹住地图盘上沿）。只把改过的件写进来（见 CHANGED）；print/、print_v5/、print_v6/、print_v6_1/ 不动
-CHANGED = {'06_drive_wheel_28BYJ', '06b_drive_flange'}
+PRINT = os.path.join(HERE, 'print_v6_3')   # v6.3：唱针针尖改成 Ø2 圆球、离地图盘 2.5 mm。只把改过的件写进来（见 CHANGED）；更早的 print_* 文件夹都不动
+CHANGED = {'10_headshell'}
 WEB = os.path.join(HERE, 'web')
 os.makedirs(LASER, exist_ok=True); os.makedirs(PRINT, exist_ok=True)
 D2R = math.pi / 180
@@ -386,7 +386,8 @@ def arm_hub():
     m -= cyl(1.5, 6, -1, WIRE_R, 0, seg=20)                            # 出线竖孔 Ø3
     return m
 
-STYLUS_GAP = 1.5   # 打印唱针针尖离地图盘的距离
+STYLUS_GAP = 2.5   # v6.3：打印唱针针尖离地图盘的距离（原来 1.5；枢轴最多可歪约 0.57°，针尖可能下沉约 1 mm，再加盘面不平，1.5 不够保险）
+TIP_R = 1.0        # v6.3：针尖改成 Ø2 半球（原来是 Ø1.2 平头）
 def headshell():
     """v6：唱头 + 打印唱针一体，唱针前面埋一颗 5 mm 草帽 LED 朝下照。倒过来打印：唱头顶面贴床，唱针和 LED 孔朝上。
     局部坐标：唱针在 x=0；臂管从 −11 插到 −1；LED 在 +5.5；LED 引脚经 Ø3.5 通道进臂管。"""
@@ -396,7 +397,8 @@ def headshell():
     m -= M.cylinder(HS_BACK - HS_TUBE_END + .1, 6.15 / 2, 6.15 / 2, 32).rotate((0, 90, 0)).translate((-HS_BACK - .1, 0, 5))
     m -= cyl(6.1 / 2, 7.0, -1, LED_X, 0, seg=40)                       # LED 孔 Ø6.1 深 6（草帽 LED 带法兰 Ø5.8）
     m -= M.cylinder(LED_X + 1.5, 1.75, 1.75, 24).rotate((0, 90, 0)).translate((-1.5, 0, 5))   # 引脚通道 Ø3.5 → 臂管
-    m += M.cylinder(L + 0.5, 0.6, 2.0, 32).translate((0, 0, -L))       # 圆锥唱针：根部 Ø4 → 针尖 Ø1.2
+    m += M.cylinder(L + 0.5 - TIP_R, TIP_R, 2.0, 32).translate((0, 0, -L + TIP_R))   # 圆锥唱针：根部 Ø4 → Ø2
+    m += M.sphere(TIP_R, 32).translate((0, 0, -L + TIP_R))            # 针尖 Ø2 圆球（最低点离地图盘 STYLUS_GAP）
     return m.rotate((180, 0, 0)).translate((0, 0, 10))
 
 def counterweight():
