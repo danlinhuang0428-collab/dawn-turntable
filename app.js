@@ -134,6 +134,14 @@ function driveWheel(zc){ const g=new T.Group();                 // v6.2 驱动�
   g.add(cylZ(4,-PL.t-1.5,c0,M('plaDark'),0,0,24)); g.add(cylZ(4,c0,9.3,M('plaDark'),0,0,24));
   const t=new T.Mesh(new T.TorusGeometry(8.7,1.5,12,48),M('rubber')); t.position.z=zc; g.add(t);
   return g; }
+// v6.4 圆角造型：lathe 轮廓（r, 轴向）+ 圆弧
+const arcPts=(cx,cy,r,a0,a1,n=8)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*D2R; return [cx+r*Math.cos(a),cy+r*Math.sin(a)];});
+function latheZ(prof,m,z0=0,x=0,y=0){ const l=new T.Mesh(new T.LatheGeometry(prof.map(p=>new T.Vector2(p[0],p[1])),48),m); l.rotation.x=PI/2; l.position.set(x,y,z0); return l; }
+function roundRodX(x0,len,rad,fil,m,z,dir=1){ const prof=[[0,0],[rad,0],[rad,len-fil],...arcPts(rad-fil,len-fil,fil,0,90).slice(1),[0,len]];
+  const l=new T.Mesh(new T.LatheGeometry(prof.map(p=>new T.Vector2(p[0],p[1])),32),m); l.rotation.z=-dir*PI/2; l.position.set(x0,0,z); return l; }
+function roundBox(x0,x1,y0,y1,z0,z1,R,r,m){ const s=new T.Shape(), a=x0+r,b=x1-r,c=y0+r,d=y1-r,q=R-r;
+  s.moveTo(a+q,c); s.lineTo(b-q,c); s.absarc(b-q,c+q,q,-PI/2,0); s.lineTo(b,d-q); s.absarc(b-q,d-q,q,0,PI/2); s.lineTo(a+q,d); s.absarc(a+q,d-q,q,PI/2,PI); s.lineTo(a,c+q); s.absarc(a+q,c+q,q,PI,1.5*PI);
+  const g=new T.ExtrudeGeometry(s,{depth:z1-z0-2*r,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:5,curveSegments:12}); const me=new T.Mesh(g,m); me.position.z=z0+r; return me; }
 function screwFB(x,y,zBack,r=2.75){ const g=new T.Group(); g.add(cylZ(r,0,2,M('steel'),x,y,20)); g.add(cylZ(r*.6,zBack-2,0,M('steel'),x,y,12)); g.add(hexZ(r*2,zBack-2.4,zBack,M('steel'),x,y)); return g; }
 
 /* ===== 贴图 ===== */
@@ -313,11 +321,12 @@ part(arm,{name:'唱臂',cat:'唱臂',src:'打印 + 购买',spec:`唱臂只在板
   const zh=TOWER_H+1.6, zt=zh+5;                                                   // 枢轴套底面（轴套法兰之上）与臂管中心
   g.add(ringZ(10,4.2,TOWER_H,zh,M('plaDark'))); g.add(ringZ(5.5,4.2,zh,zh+10.2,M('plaDark')));      // 打印轴套
   const xcyl=(x0,x1,r,m,seg=24)=>{const t=new T.Mesh(new T.CylinderGeometry(r,r,x1-x0,seg),m); t.rotation.z=PI/2; t.position.set((x0+x1)/2,0,zt); return t;};
-  g.add(ringZ(13.5,5.6,zh,zh+10,M('pla'),0,0,48)); g.add(xcyl(13,24,5,M('pla'),32)); g.add(xcyl(-20,-13,5,M('pla'),32));   // 枢轴套 + 两侧管套
+  g.add(latheZ([[5.6,0],[12.9,0],...arcPts(12.9,.6,.6,-90,0,4).slice(1),[13.5,7.5],...arcPts(11,7.5,2.5,0,90,8).slice(1),[5.6,10]],M('pla'),zh));   // v6.4 枢轴套：顶棱 R2.5、底棱 R0.6
+  g.add(roundRodX(0,24,5,1.5,M('pla'),zt,1)); g.add(roundRodX(0,20,5,1.5,M('pla'),zt,-1));   // 两侧管套，外端 R1.5
   g.add(ringZ(12.5,4.2,zh+10.2,zh+12.2,M('nylon'))); g.add(cylZ(8.5,zh+12.2,zh+13.7,M('steel'),0,0,32)); g.add(hexZ(12,zh+13.7,zh+20.2,M('steel')));
   g.add(xcyl(16.6,ARM_L-1,3,M('black'),16)); g.add(xcyl(-43,-6.6,3,M('black'),16));
   const ball=new T.Mesh(new T.SphereGeometry(15,32,20),M('pla')); ball.scale.x=26/30; ball.position.set(-46,0,zt); g.add(ball);
-  g.add(boxZ(21.6,12,zh,zh+10,M('pla'),ARM_L-.2,0)); { const zt=MAP.z0+MAP.t+2.5; g.add(cylZ(1,zt+1,zh,M('pla'),ARM_L,0,16,2)); const b=new T.Mesh(new T.SphereGeometry(1,16,10),M('pla')); b.position.set(ARM_L,0,zt+1); g.add(b); }   // v6.3 唱针：根部 Ø4 → Ø2 圆球针尖，离地图盘 2.5
+  { const hb=roundBox(-8,10.6,-6,6,zh,zh+10,4,2,M('pla')); hb.position.x=ARM_L; g.add(hb); g.add(roundRodX(ARM_L-5,6,4.5,1.5,M('pla'),zt,-1)); }   // v6.4 唱头：圆角方形（角 R4、棱 R2）+ 后端 Ø9 管口圆台 { const zt=MAP.z0+MAP.t+2.5; g.add(cylZ(1,zt+1,zh,M('pla'),ARM_L,0,16,2)); const b=new T.Mesh(new T.SphereGeometry(1,16,10),M('pla')); b.position.set(ARM_L,0,zt+1); g.add(b); }   // v6.3 唱针：根部 Ø4 → Ø2 圆球针尖，离地图盘 2.5
   const lx=ARM_L+5.5, zMap=MAP.z0+MAP.t;
   g.add(cylZ(2.5,zh-.4,zh+1,new T.MeshBasicMaterial({color:0xfff6dc}),lx,0,20));                       // LED 头
   const cone=cylZ(22,zMap+.2,zh-.4,new T.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:.10,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),lx,0,40,2.5);

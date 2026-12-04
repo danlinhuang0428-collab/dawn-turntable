@@ -10,8 +10,8 @@ from manifold3d import Manifold as M, CrossSection as CS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LASER = os.path.join(HERE, 'laser')
-PRINT = os.path.join(HERE, 'print_v6_3')   # v6.3：唱针针尖改成 Ø2 圆球、离地图盘 2.5 mm。只把改过的件写进来（见 CHANGED）；更早的 print_* 文件夹都不动
-CHANGED = {'10_headshell'}
+PRINT = os.path.join(HERE, 'print_v6_4')   # v6.4：唱头改成圆角方形（带管口圆台）、枢轴套和管套倒圆角。只把改过的件写进来（见 CHANGED）；更早的 print_* 文件夹都不动
+CHANGED = {'09_arm_hub', '10_headshell'}
 WEB = os.path.join(HERE, 'web')
 os.makedirs(LASER, exist_ok=True); os.makedirs(PRINT, exist_ok=True)
 D2R = math.pi / 180
@@ -338,6 +338,18 @@ def bracket(kind='byj'):
     m -= cyl(M3C, 5, -1, 18, 0); m -= cyl(1.25, 5, -1, -18, 0)
     return m
 
+def _arc(cx, cy, r, a0, a1, n=10):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+def round_box(x0, x1, y0, y1, z0, z1, R, r):
+    """v6.4 圆角方块：俯视是圆角矩形（角半径 R），上下所有棱再倒 r 的圆角（8 个圆环取凸包）。"""
+    tor = M.revolve(CS.circle(r, 32).translate((R - r, 0)), 48)
+    pts = [(x, y, z) for x in (x0 + R, x1 - R) for y in (y0 + R, y1 - R) for z in (z0 + r, z1 - r)]
+    return M.batch_hull([tor.translate(p) for p in pts])
+def round_rod(length, rad, fil, seg=40):
+    """v6.4 沿 +z 的实心圆柱，末端（z = length）外棱倒 fil 的圆角。"""
+    prof = [(0, 0), (rad, 0), (rad, length - fil)] + _arc(rad - fil, length - fil, fil, 0, 90)[1:] + [(0, length)]
+    return M.revolve(CS([prof]), seg)
+
 def annular_sector(r0, r1, a0, a1, h, z0, n=24):
     pts = [pol(a0 + (a1 - a0) * i / n, r1) for i in range(n + 1)] + [pol(a1 - (a1 - a0) * i / n, r0) for i in range(n + 1)]
     return M.extrude(CS([pts]), h).translate((0, 0, z0))
@@ -377,7 +389,11 @@ def arm_bushing():
 def arm_hub():
     """v6：Ø27 × 10 + 两侧 Ø10 管套。前管套里 Ø4 线腔 + Ø3 竖孔（唱针灯的线从这里往下垂）；磁铁坑在 (0, −9.6)。"""
     xc = lambda x0, x1, r: M.cylinder(x1 - x0, r, r, 40).rotate((0, 90, 0)).translate((x0, 0, 5))
-    m = cyl(HUB_R, 10) + xc(0, SLV_F, SLV_R) + xc(-SLV_B, 0, SLV_R)
+    # v6.4：枢轴套顶面外棱倒 R2.5 圆角，底面外棱 R0.6（底面要贴轴套法兰、磁铁坑离外缘只有 0.8）；两侧管套外端倒 R1.5
+    prof = [(0, 0), (HUB_R - .6, 0)] + _arc(HUB_R - .6, .6, .6, -90, 0, 6)[1:] + [(HUB_R, 10 - 2.5)] + _arc(HUB_R - 2.5, 10 - 2.5, 2.5, 0, 90, 12)[1:] + [(0, 10)]
+    m = M.revolve(CS([prof]), SEG)
+    m += round_rod(SLV_F, SLV_R, 1.5).rotate((0, 90, 0)).translate((0, 0, 5))
+    m += round_rod(SLV_B, SLV_R, 1.5).rotate((0, -90, 0)).translate((0, 0, 5))
     m -= cyl(HUB_BORE, 12, -1, seg=64)
     m -= cyl(6.2 / 2, 3.2, -1, 0, -ARM_MAG_R, seg=32)                  # 磁铁坑：Ø6.2 深 2.2，磁铁和底面齐平
     m -= xc(FT_STOP, SLV_F + 1, 6.15 / 2)                              # 前段臂管
@@ -393,7 +409,9 @@ def headshell():
     局部坐标：唱针在 x=0；臂管从 −11 插到 −1；LED 在 +5.5；LED 引脚经 Ø3.5 通道进臂管。"""
     zh = TOWER_H + BUSH_FT                                             # 唱头底面高度（= 枢轴套底面）
     L = zh - (MAPC + DISC_T / 2 + STYLUS_GAP)                          # 唱针伸出唱头底面的长度
-    m = box(HS_BACK + HS_FRONT, 12, 10, x=(HS_FRONT - HS_BACK) / 2)
+    # v6.4：主体改成圆角方形（俯视角 R4，上下棱 R2），后端加一个 Ø9 管口圆台包住碳管，外端倒 R1.5
+    m = round_box(-HS_BACK + 3, HS_FRONT, -6, 6, 0, 10, 4.0, 2.0)
+    m += round_rod(HS_BACK - 5, 4.5, 1.5).rotate((0, -90, 0)).translate((-5, 0, 5))
     m -= M.cylinder(HS_BACK - HS_TUBE_END + .1, 6.15 / 2, 6.15 / 2, 32).rotate((0, 90, 0)).translate((-HS_BACK - .1, 0, 5))
     m -= cyl(6.1 / 2, 7.0, -1, LED_X, 0, seg=40)                       # LED 孔 Ø6.1 深 6（草帽 LED 带法兰 Ø5.8）
     m -= M.cylinder(LED_X + 1.5, 1.75, 1.75, 24).rotate((0, 90, 0)).translate((-1.5, 0, 5))   # 引脚通道 Ø3.5 → 臂管
