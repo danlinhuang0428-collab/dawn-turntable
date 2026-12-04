@@ -203,14 +203,15 @@ const stM=motorStation({a:aM,r:rM,zc:MAPC,ps:1});
 // 4 唱臂塔座 + 霍尔
 const A_HALL=A_ON-90*D2R, ARM_MAG_R=9.6;              // v6：唱臂霍尔 / 臂磁铁在 A_ON−90°、R9.6
 const hallArmPos=[PIVOT[0]+ARM_MAG_R*Math.cos(A_HALL), PIVOT[1]+ARM_MAG_R*Math.sin(A_HALL)];
-part(dev,{name:'唱臂塔座',cat:'唱臂',src:'打印 + 购买',spec:'打印（PLA 或 PETG）：底座 Ø36 → 锥 → 顶部 Ø27，高 20；旁边一块限位块（高 25.6）挡住唱臂后管套，唱臂往地图方向推到底就停在播放位置。中间 Ø8.4 螺栓孔，底面六角槽卡一颗 M8 螺母；M8-40 法兰螺栓从上往下穿过轴套和塔座拧进这颗螺母。顶面霍尔小槽 + Ø3 竖孔，霍尔线从底面的槽走到底板 Ø4 孔；底座外侧 Ø5 缺口给唱针灯的线；3 颗 #6×1/2" 盘头钣金螺丝从底板背面拧进来',step:ST.tower,ex:2.5},g=>{
+part(dev,{name:'唱臂塔座',cat:'唱臂',src:'打印 + 购买',spec:'打印（PLA 或 PETG）：底座 Ø36 → 锥 → 顶部 Ø27，高 20；旁边一块限位块（高 25.6）挡住唱臂后管套，唱臂往地图方向推到底就停在播放位置。中间 Ø8.4 螺栓孔，底面六角槽卡一颗 M8 螺母；M8-40 法兰螺栓从上往下穿过轴套和塔座拧进这颗螺母。顶面霍尔六角槽：下面先埋一颗 M3 碳钢螺母（v6.1 磁吸定位），霍尔平放在上面，脚沿旁边小槽走到 Ø3 竖孔，线从底面的槽走到底板 Ø4 孔；底座外侧 Ø5 缺口给唱针灯的线；3 颗 #6×1/2" 盘头钣金螺丝从底板背面拧进来',step:ST.tower,ex:2.5},g=>{
   const m=M('pla'), [px,py]=PIVOT;
   g.add(cylZ(18,0,4,m,px,py,48)); g.add(cylZ(18,4,10,m,px,py,48,13.5)); g.add(cylZ(13.5,10,TOWER_H,m,px,py,48));
   const c=Math.cos(A_ON), s=Math.sin(A_ON), lx=-17.25, ly=6.975;              // 限位块（唱臂局部 x −19.5…−15，y 4.95…9）
   g.add(boxZ(4.5,4.05,0,25.6,m,px+lx*c-ly*s,py+lx*s+ly*c,A_ON));
-  g.add(hexZ(13,0,6.5,M('steel'),px,py)); });
-part(dev,{name:'唱臂霍尔（开关）',cat:'传感',src:'购买',spec:'A3144（TO-92S 4 × 3 × 1.5），印字面朝上嵌在塔座顶部小槽里（A_ON − 90°、R9.6，被轴套法兰盖住一半没关系，塑料不挡磁场）；唱臂推到限位块时，枢轴套底面的磁铁正好转到它上方 → A5 读到低电平 = 播放 + 唱针灯亮',step:ST.tower,ex:2.5},g=>{
-  const h=hall(); h.position.set(hallArmPos[0],hallArmPos[1],TOWER_H-1.6); h.rotation.z=A_ON; g.add(h); });
+  g.add(hexZ(13,0,6.5,M('steel'),px,py));
+  g.add(hexZ(5.5,TOWER_H-1.6-.4-2.4,TOWER_H-2,M('steel'),hallArmPos[0],hallArmPos[1])); });   // v6.1 磁吸定位钢螺母
+part(dev,{name:'唱臂霍尔（开关）',cat:'传感',src:'购买',spec:'A3144（TO-92S 4 × 3 × 1.5），印字面朝上平放在塔座顶部六角槽里、压在钢螺母（贴了胶布）上面（A_ON − 90°、R9.6，被轴套法兰盖住一半没关系，塑料不挡磁场）；唱臂推到限位块时，枢轴套底面的磁铁正好转到它上方 → A5 读到低电平 = 播放 + 唱针灯亮；同时磁铁被下面的钢螺母轻轻吸住（磁吸定位）',step:ST.tower,ex:2.5},g=>{
+  const h=hall(); h.position.set(hallArmPos[0],hallArmPos[1],TOWER_H-1.6); h.rotation.z=A_HALL; g.add(h); });
 part(dev,{name:'地图盘零点霍尔',cat:'传感',src:'购买',spec:'A3144，塞进底板 180° 处 4.3 × 3.2 方孔，印字面朝前、与正面齐平，背面点胶；地图盘背面磁铁每天经过一次 → A1 校零',step:ST.tower,ex:1},g=>{
   const h=hall(); h.position.set(-MAG_R,0,-1.5); g.add(h); });
 

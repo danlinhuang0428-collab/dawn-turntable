@@ -10,8 +10,8 @@ from manifold3d import Manifold as M, CrossSection as CS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LASER = os.path.join(HERE, 'laser')
-PRINT = os.path.join(HERE, 'print_v6')   # v6：小唱臂枢轴 + 限位 + 唱针灯。只把改过的件写进来（见 CHANGED）；print/、print_v5/ 不动
-CHANGED = {'08_tonearm_tower', '09_arm_hub', '10_headshell', '12_arm_rest'}
+PRINT = os.path.join(HERE, 'print_v6_1')   # v6.1：塔座加磁吸定位（霍尔下面埋钢螺母）。只把改过的件写进来（见 CHANGED）；print/、print_v5/、print_v6/ 不动
+CHANGED = {'08_tonearm_tower'}
 WEB = os.path.join(HERE, 'web')
 os.makedirs(LASER, exist_ok=True); os.makedirs(PRINT, exist_ok=True)
 D2R = math.pi / 180
@@ -217,6 +217,8 @@ FT_STOP = 16.6               # 前段臂管插到这里（里面是 Ø4 线腔�
 HS_TUBE_END, HS_BACK, HS_FRONT, LED_X = 1.0, 11.0, 10.6, 5.5   # 唱头局部坐标：唱针在 x=0；管端 −1；唱头 −11 … 10.6；LED 在 +5.5
 TOWER_TOP_R, TOWER_FOOT_R = 13.5, 18.0
 STOP_TOP = 25.6              # 限位块顶面高度（挡住后管套）
+DET_AF, DET_T, DET_GAP = 5.7, 2.5, 0.4   # v6.1 磁吸定位：M3 碳钢螺母槽（对边 5.7、厚 2.5），螺母顶面比霍尔槽底低 0.4（贴胶布绝缘）
+LEAD_OFF = 5.6               # v6.1 霍尔引脚竖孔沿切向偏离霍尔中心 5.6 mm（让出正下方给螺母）
 REST_SHIFT = 5.0             # 托架 U 槽往枢轴方向偏 5 mm，给变长的唱头让位
 RB_R = 60.0        # 后盒 / 后盖外半径（Ø120）
 RB_BC = (-16.34, 0.0)                              # 5×7 cm 洞洞板中心（底板正面坐标）
@@ -332,10 +334,17 @@ def tower():
     m -= hexprism(13.3, 7.8, -1)                                       # 底部 M8 螺母槽
     for ang in (0, 120, 240): m -= cyl(S6T, 9, -1, *pol(ang, 11), seg=24)  # #6×1/2" 自攻，从底板背面拧进来
     hx, hy = pol(A_HALL, ARM_MAG_R)
-    m -= box(4, 3, 2, hx, hy, H - 1.6, rz=A_HALL + 90)                 # 霍尔槽（4 切向 × 3 径向，深 1.6）
-    m -= cyl(1.5, H + 2, -1, hx, hy, seg=20)                           # 霍尔引脚竖孔 Ø3，直通底面
-    m -= box(15.5 - ARM_MAG_R + 1.75, 3.5, 3.5, *pol(A_HALL, (15.5 + ARM_MAG_R) / 2 + .4), z0=-1, rz=A_HALL)   # 底面径向槽
-    m -= annular_sector(15.5 - 1.75, 15.5 + 1.75, A_HALL, A_ON, 3.5, -1)  # 底面弧形槽 R15.5 → 底板穿线孔
+    ah = A_HALL * D2R; tx, ty = -math.sin(ah), math.cos(ah)            # 切向（朝 A_ON 那边）
+    # v6.1 磁吸定位：霍尔正下方埋一颗 M3 碳钢螺母；唱臂到播放位置时枢轴套底面的磁铁正好在它上方 → 轻轻吸住
+    nz = H - 1.6 - DET_GAP - DET_T
+    m -= M.cylinder(H + 1 - nz, DET_AF / math.sqrt(3), DET_AF / math.sqrt(3), 6).rotate((0, 0, A_HALL + 30)).translate((hx, hy, nz))  # 六角槽（一个平面朝外），从顶面开口
+    m -= box(4, 3, 2, hx, hy, H - 1.6, rz=A_HALL)                      # 霍尔槽（4 径向 × 3 切向，深 1.6），引脚朝切向
+    lx_, ly_ = hx + tx * LEAD_OFF, hy + ty * LEAD_OFF
+    m -= box(3.2, LEAD_OFF, 2, hx + tx * LEAD_OFF / 2, hy + ty * LEAD_OFF / 2, H - 1.6, rz=A_HALL)   # 顶面引脚槽
+    m -= cyl(1.5, H + 2, -1, lx_, ly_, seg=20)                         # 霍尔引脚竖孔 Ø3，直通底面
+    a_lead = math.degrees(math.atan2(ly_, lx_)); r_lead = math.hypot(lx_, ly_)
+    m -= box(15.5 - r_lead + 1.75, 3.5, 3.5, *pol(a_lead, (15.5 + r_lead) / 2 + .4), z0=-1, rz=a_lead)   # 底面径向槽
+    m -= annular_sector(15.5 - 1.75, 15.5 + 1.75, a_lead, A_ON, 3.5, -1)  # 底面弧形槽 R15.5 → 底板穿线孔
     lx, ly = pol(A_ON, 15.5); m -= cyl(2.5, 12, -1, lx, ly, seg=24)     # 唱针灯线缺口 Ø5（从底座外侧下到底板 Ø4 孔）
     return m
 
