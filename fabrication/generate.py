@@ -10,7 +10,8 @@ from manifold3d import Manifold as M, CrossSection as CS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LASER = os.path.join(HERE, 'laser')
-PRINT = os.path.join(HERE, 'print_v5')   # v5：自攻螺丝 + 打印轴套 + 打印唱针。旧的 print/ 保留不动（重新运行会在这里写出全部 13 个）
+PRINT = os.path.join(HERE, 'print_v6')   # v6：小唱臂枢轴 + 限位 + 唱针灯。只把改过的件写进来（见 CHANGED）；print/、print_v5/ 不动
+CHANGED = {'08_tonearm_tower', '09_arm_hub', '10_headshell', '12_arm_rest'}
 WEB = os.path.join(HERE, 'web')
 os.makedirs(LASER, exist_ok=True); os.makedirs(PRINT, exist_ok=True)
 D2R = math.pi / 180
@@ -205,7 +206,18 @@ S6C = 3.8 / 2      # #6 螺丝过孔 Ø3.8（底板、后盖、前盒罩）
 M3C = 3.4 / 2      # M3 过孔
 HUB_BORE = 11.2 / 2   # 唱臂枢轴套内孔：套在打印轴套 Ø11 外面转
 BUSH_OD, BUSH_FL, BUSH_FT = 11.0 / 2, 20.0 / 2, 1.6   # 打印轴套：外径 11，底部法兰 Ø20 × 1.6（代替原来的 M8 垫圈）
-TUBE_IN = 6.6      # 臂管从枢轴套中心 6.6 mm 处开始插（避开 Ø11.2 内孔）
+TUBE_IN = 6.6      # 后段臂管从枢轴套中心 6.6 mm 处开始插（避开 Ø11.2 内孔）
+# ---- v6 唱臂：枢轴套 Ø27 + 两侧 Ø10 管套；磁铁/霍尔挪到 A_ON−90°、R9.6；限位块；唱针灯 ----
+HUB_R = 13.5                 # 枢轴套半径（Ø27，原来 Ø36）
+SLV_R, SLV_F, SLV_B = 5.0, 24.0, 20.0   # 管套半径、前管套末端、后管套末端（离枢轴中心）
+ARM_MAG_R = 9.6              # 臂磁铁 / 唱臂霍尔半径；磁铁在枢轴套局部 (0, −9.6) = 世界角 A_ON − 90°
+A_HALL = A_ON - 90           # 唱臂霍尔所在角度（塔座顶面）
+WIRE_R = 15.0                # 唱针灯的线从前管套底面这个半径处穿出，往下垂到底板穿线孔
+FT_STOP = 16.6               # 前段臂管插到这里（里面是 Ø4 线腔）
+HS_TUBE_END, HS_BACK, HS_FRONT, LED_X = 1.0, 11.0, 10.6, 5.5   # 唱头局部坐标：唱针在 x=0；管端 −1；唱头 −11 … 10.6；LED 在 +5.5
+TOWER_TOP_R, TOWER_FOOT_R = 13.5, 18.0
+STOP_TOP = 25.6              # 限位块顶面高度（挡住后管套）
+REST_SHIFT = 5.0             # 托架 U 槽往枢轴方向偏 5 mm，给变长的唱头让位
 RB_R = 60.0        # 后盒 / 后盖外半径（Ø120）
 RB_BC = (-16.34, 0.0)                              # 5×7 cm 洞洞板中心（底板正面坐标）
 # 洞洞板 = Arduino Uno 原型扩展板：4 个 Ø3.2 安装孔在 Uno 标准位置（元件面板坐标 px, py）
@@ -217,7 +229,8 @@ def write_stl(m, name):
     mesh = m.to_mesh(); v = np.asarray(mesh.vert_properties)[:, :3]; f = np.asarray(mesh.tri_verts)
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
     n = np.cross(b - a, c - a); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-    with open(os.path.join(PRINT, name + '.stl'), 'wb') as fh:
+    if name in CHANGED:
+      with open(os.path.join(PRINT, name + '.stl'), 'wb') as fh:
         fh.write(name.encode()[:80].ljust(80, b' ')); fh.write(struct.pack('<I', len(f)))
         data = np.zeros(len(f), dtype=[('n', '<f4', 3), ('a', '<f4', 3), ('b', '<f4', 3), ('c', '<f4', 3), ('x', '<u2')])
         data['n'], data['a'], data['b'], data['c'] = n, a, b, c
@@ -302,17 +315,28 @@ def bracket(kind='byj'):
     m -= cyl(M3C, 5, -1, 18, 0); m -= cyl(1.25, 5, -1, -18, 0)
     return m
 
+def annular_sector(r0, r1, a0, a1, h, z0, n=24):
+    pts = [pol(a0 + (a1 - a0) * i / n, r1) for i in range(n + 1)] + [pol(a1 - (a1 - a0) * i / n, r0) for i in range(n + 1)]
+    return M.extrude(CS([pts]), h).translate((0, 0, z0))
+
 def tower():
-    """不用 608ZZ：M8-40 法兰螺栓从上往下穿（轴套 → 塔座），拧进塔座底部卡住的 M8 螺母，把轴套压死在塔座上；
-    唱臂枢轴套套在轴套外面转。螺栓末端伸进底板的 Ø9 孔。"""
-    R, H = 18, TOWER_H
-    m = cyl(R, H)
-    m -= cyl(8.4 / 2, H + 2, -1, seg=48)                               # M8 螺栓孔
-    m -= hexprism(13.3, 7.8, -1)                                       # 底部 M8 螺母槽（从底面放进去，深 6.8）
-    for a in (0, 120, 240): m -= cyl(S6T, 9, -1, *pol(a, 11), seg=24)  # #6×1/2" 自攻，从底板背面拧进来
-    hx, hy = pol(A_ON, 13.5)
-    m -= box(4, 3, 2, hx, hy, H - 1.6, rz=A_ON + 90)                   # 霍尔槽（4 切向 × 3 径向）
-    lx, ly = pol(A_ON, 15.5); m -= cyl(1.5, H + 2, -1, lx, ly, seg=20)  # 引脚 / 线孔 Ø3，直通底板 Ø4 孔
+    """v6：底座 Ø36 → 锥 → 顶部 Ø27。M8-40 法兰螺栓从上往下穿（轴套 → 塔座），拧进底部卡住的 M8 螺母。
+    唱臂霍尔在 A_ON−90°、R9.6（被轴套法兰盖住一部分，PLA 不挡磁场）；线从竖孔下到底面槽，沿 R15.5 弧形槽走到底板 Ø4 孔。
+    限位块挡住后管套：唱臂往地图方向推到底就停在播放位置。"""
+    H = TOWER_H
+    m = cyl(TOWER_FOOT_R, 4) + M.cylinder(6, TOWER_FOOT_R, TOWER_TOP_R, SEG).translate((0, 0, 4)) + cyl(TOWER_TOP_R, H - 10, 10)
+    a = A_ON * D2R; ca, sa = math.cos(a), math.sin(a)
+    # 限位块：在唱臂局部坐标里 x −19.5…−15、y 4.95…9（后管套的“减角度”一侧），转到 A_ON
+    m += M.cube((4.5, 4.05, STOP_TOP), True).translate((-17.25, 6.975, STOP_TOP / 2)).rotate((0, 0, A_ON))
+    m -= cyl(8.4 / 2, STOP_TOP + 2, -1, seg=48)                         # M8 螺栓孔
+    m -= hexprism(13.3, 7.8, -1)                                       # 底部 M8 螺母槽
+    for ang in (0, 120, 240): m -= cyl(S6T, 9, -1, *pol(ang, 11), seg=24)  # #6×1/2" 自攻，从底板背面拧进来
+    hx, hy = pol(A_HALL, ARM_MAG_R)
+    m -= box(4, 3, 2, hx, hy, H - 1.6, rz=A_HALL + 90)                 # 霍尔槽（4 切向 × 3 径向，深 1.6）
+    m -= cyl(1.5, H + 2, -1, hx, hy, seg=20)                           # 霍尔引脚竖孔 Ø3，直通底面
+    m -= box(15.5 - ARM_MAG_R + 1.75, 3.5, 3.5, *pol(A_HALL, (15.5 + ARM_MAG_R) / 2 + .4), z0=-1, rz=A_HALL)   # 底面径向槽
+    m -= annular_sector(15.5 - 1.75, 15.5 + 1.75, A_HALL, A_ON, 3.5, -1)  # 底面弧形槽 R15.5 → 底板穿线孔
+    lx, ly = pol(A_ON, 15.5); m -= cyl(2.5, 12, -1, lx, ly, seg=24)     # 唱针灯线缺口 Ø5（从底座外侧下到底板 Ø4 孔）
     return m
 
 def arm_bushing():
@@ -321,20 +345,28 @@ def arm_bushing():
     return m - cyl(8.4 / 2, 20, -1, seg=48)
 
 def arm_hub():
-    m = cyl(18, 10) - cyl(HUB_BORE, 12, -1, seg=64)
-    m -= cyl(6.2 / 2, 2.2, -1, 13.5, 0, seg=32)                        # 磁铁
-    t = M.cylinder(18 - TUBE_IN, 6.15 / 2, 6.15 / 2, 32).rotate((0, 90, 0)).translate((TUBE_IN, 0, 5))
-    m -= t; m -= t.mirror((1, 0, 0))
+    """v6：Ø27 × 10 + 两侧 Ø10 管套。前管套里 Ø4 线腔 + Ø3 竖孔（唱针灯的线从这里往下垂）；磁铁坑在 (0, −9.6)。"""
+    xc = lambda x0, x1, r: M.cylinder(x1 - x0, r, r, 40).rotate((0, 90, 0)).translate((x0, 0, 5))
+    m = cyl(HUB_R, 10) + xc(0, SLV_F, SLV_R) + xc(-SLV_B, 0, SLV_R)
+    m -= cyl(HUB_BORE, 12, -1, seg=64)
+    m -= cyl(6.2 / 2, 3.2, -1, 0, -ARM_MAG_R, seg=32)                  # 磁铁坑：Ø6.2 深 2.2，磁铁和底面齐平
+    m -= xc(FT_STOP, SLV_F + 1, 6.15 / 2)                              # 前段臂管
+    m -= xc(-SLV_B - 1, -TUBE_IN, 6.15 / 2)                            # 后段臂管
+    m -= xc(13.0, FT_STOP + .5, 2.0)                                   # 线腔 Ø4
+    m -= cyl(1.5, 6, -1, WIRE_R, 0, seg=20)                            # 出线竖孔 Ø3
     return m
 
 STYLUS_GAP = 1.5   # 打印唱针针尖离地图盘的距离
 def headshell():
-    """唱头 + 打印唱针一体。倒过来打印：唱头顶面贴床，唱针（圆锥）朝上。"""
+    """v6：唱头 + 打印唱针一体，唱针前面埋一颗 5 mm 草帽 LED 朝下照。倒过来打印：唱头顶面贴床，唱针和 LED 孔朝上。
+    局部坐标：唱针在 x=0；臂管从 −11 插到 −1；LED 在 +5.5；LED 引脚经 Ø3.5 通道进臂管。"""
     zh = TOWER_H + BUSH_FT                                             # 唱头底面高度（= 枢轴套底面）
     L = zh - (MAPC + DISC_T / 2 + STYLUS_GAP)                          # 唱针伸出唱头底面的长度
-    m = box(18, 12, 10)
-    m -= M.cylinder(9, 6.15 / 2, 6.15 / 2, 32).rotate((0, 90, 0)).translate((-10, 0, 5))
-    m += M.cylinder(L + 0.5, 0.6, 2.0, 32).translate((4, 0, -L))       # 圆锥唱针：根部 Ø4 → 针尖 Ø1.2
+    m = box(HS_BACK + HS_FRONT, 12, 10, x=(HS_FRONT - HS_BACK) / 2)
+    m -= M.cylinder(HS_BACK - HS_TUBE_END + .1, 6.15 / 2, 6.15 / 2, 32).rotate((0, 90, 0)).translate((-HS_BACK - .1, 0, 5))
+    m -= cyl(6.1 / 2, 7.0, -1, LED_X, 0, seg=40)                       # LED 孔 Ø6.1 深 6（草帽 LED 带法兰 Ø5.8）
+    m -= M.cylinder(LED_X + 1.5, 1.75, 1.75, 24).rotate((0, 90, 0)).translate((-1.5, 0, 5))   # 引脚通道 Ø3.5 → 臂管
+    m += M.cylinder(L + 0.5, 0.6, 2.0, 32).translate((0, 0, -L))       # 圆锥唱针：根部 Ø4 → 针尖 Ø1.2
     return m.rotate((180, 0, 0)).translate((0, 0, 10))
 
 def counterweight():
@@ -345,9 +377,10 @@ def counterweight():
 
 def arm_rest():
     zt = TOWER_H + 1.6 + 5 + 0.3                                       # 臂管中心高度 + 0.3 间隙
-    m = cyl(8, 2) + cyl(4, TOWER_H - 2, 2) + box(12, 9, 7, z0=TOWER_H)
-    m -= M.cylinder(14, 6.6 / 2, 6.6 / 2, 32).rotate((0, 90, 0)).translate((-7, 0, zt))   # U 形托槽
-    m -= box(14, 6.6, 3, z0=zt)
+    # v6：托槽往枢轴方向（局部 −x）偏 5 mm；打印件上 −x 那头长、+x 那头短，长的一头朝枢轴
+    m = cyl(8, 2) + cyl(4, TOWER_H - 2, 2) + box(12, 9, 7, x=-REST_SHIFT, z0=TOWER_H)
+    m -= M.cylinder(14, 6.6 / 2, 6.6 / 2, 32).rotate((0, 90, 0)).translate((-7 - REST_SHIFT, 0, zt))   # U 形托槽
+    m -= box(14, 6.6, 3, x=-REST_SHIFT, z0=zt)
     m -= cyl(S6T, 9, -1, seg=24)                                       # #6×1/2" 自攻，从底板背面拧进来
     return m
 
@@ -368,7 +401,7 @@ if __name__ == '__main__':
     for name, m, q in parts:
         n, tri, size, vol = write_stl(m, name); rows.append((n, q, size, vol, m.genus()))
     for r in rows: print(r)
-    print('front tube', round(ARM_L - 1 - TUBE_IN, 1), 'rear tube', round(43 - TUBE_IN, 1),
+    print('front tube', round(ARM_L - HS_TUBE_END - FT_STOP, 1), 'rear tube', round(43 - TUBE_IN, 1),
           'stylus', round(TOWER_H + BUSH_FT - (MAPC + DISC_T / 2 + STYLUS_GAP), 2),
           'sleeve', round(byj_sleeve, 2), 'rest', [round(v, 1) for v in REST], 'idlerR', IDL_MAP_R, 'A_ON', round(A_ON, 1))
     print({k: tuple(round(x, 1) for x in v) if isinstance(v, tuple) else v for k, v in ST_M.items()})

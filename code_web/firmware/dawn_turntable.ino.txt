@@ -1,6 +1,7 @@
-/* 黎明鸟鸣唱片机 · v4 固件（30 cm 版）（Adafruit Feather ESP32 V2）
+/* 黎明鸟鸣唱片机 · v6 固件（30 cm 版）（Adafruit Feather ESP32 V2）
  *
  * 地图盘：28BYJ-48 + ULN2003，每秒算一次黎明经度，转到唱针底下。
+ * 唱针灯：唱臂放到地图上就渐亮，放回托架就渐灭（ULN2003 第 5 路驱动，v6 新增）。
  * 声音：从 BirdWeather 取黎明经度带上的最新录音 → 板子上解码 FLAC → 降到 24 kHz
  *      → AI 小模型判断有没有鸟叫 → 剪掉没鸟的部分、音量拉到正常 → I2S 播放。
  *      下一段在当前这段播放时就准备好，中间不断。
@@ -36,12 +37,14 @@ const char* PASS = "你的密码";
 #define I2S_BCLK 33
 #define I2S_LRC  32
 #define I2S_DIN  27
+#define PIN_LED  SCK   // 唱针灯（GPIO5）→ ULN2003 第 5 路 IN5；OUT5 接 LED 负极
 
 const float VOLUME      = 0.5;          // 0–1；处理后每段峰值都在 −3 dB，这里只管整体音量
 const float MAP_RATIO   = 120.0 / 10;   // 地图盘半径 / 驱动轮半径（Ø240 地图盘，Ø20 驱动轮）
 const float STEPS_28BYJ = 4076;         // 半步/圈
 const float STYLUS_DEG  = -10;          // 唱针所在角度：3 点钟为 0°，逆时针为正（校准用）
 const int   MAP_DIR     = -1;           // 地图转反了就改成 1
+const int   LED_MAX     = 255;          // 唱针灯最大亮度 0–255（嫌亮就调小；电流上限由 10 Ω 电阻决定，约 80 mA）
 const long  REV = lround(MAP_RATIO * STEPS_28BYJ);
 const int   MAX_SAMPLES = BD_SR * 15;   // 每段最长 15 秒（BirdWeather 大多是 3/9/15 秒）
 
@@ -85,10 +88,20 @@ void updateMap() {                       // 地图盘角度 = 唱针角度 − �
 }
 
 bool motorOn = false, lastHome = true;
-uint32_t lastMapCalc = 0;
+uint32_t lastMapCalc = 0, lastLed = 0;
+int ledLevel = 0;
+void serviceLed() {                      // 唱臂在地图上 → 0.3 秒渐亮；抬起 → 渐灭
+  if (millis() - lastLed < 10) return;
+  lastLed = millis();
+  int target = readLow(PIN_ARM) ? LED_MAX : 0;
+  if (ledLevel == target) return;
+  ledLevel += (target > ledLevel) ? min(8, target - ledLevel) : -min(8, ledLevel - target);
+  analogWrite(PIN_LED, ledLevel);
+}
 void stopPlayback();
 extern volatile bool playing;
 void serviceMap() {                      // 主循环里经常调用；准备下一段音频时也会穿插调用
+  serviceLed();
   if (playing && !readLow(PIN_ARM)) stopPlayback();                 // 唱臂一抬起就停，哪怕正在下载
   bool home = readLow(PIN_HOME);
   if (home && !lastHome) { mapM.setCurrentPosition(0); lastMapCalc = 0; Serial.println("home"); }  // 每圈校零
@@ -261,6 +274,7 @@ void stopPlayback() {
 
 /* ---------------- setup / loop ---------------- */
 void setup() {
+  pinMode(PIN_LED, OUTPUT); digitalWrite(PIN_LED, LOW);           // 先关唱针灯（GPIO5 上电时可能闪一下）
   Serial.begin(115200);
   pinMode(PIN_ARM, INPUT_PULLUP); pinMode(PIN_HOME, INPUT_PULLUP);
   pinMode(LED_BUILTIN, OUTPUT);
