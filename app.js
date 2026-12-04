@@ -126,11 +126,12 @@ function vIdler(zc){ const g=new T.Group(), z0=zc-4.79;         // 624ZZ + 打�
   g.add(hexZ(7,-PL.t-5,-PL.t,M('steel')));
   g.add(ringZ(4.5,2.1,0,z0,M('nylon'),0,0,24));
   return g; }
-function driveWheel(zc){ const g=new T.Group();                 // 打印轮毂 + O 型圈（内径 14 × 线径 3）→ 外径 Ø20
-  g.add(cylZ(7.1,zc-2.2,zc+2.2,M('plaDark'),0,0,40));
-  const t=new T.Mesh(new T.TorusGeometry(8.5,1.5,12,48),M('rubber')); t.position.z=zc; g.add(t);
-  g.add(cylZ(4,-PL.t-1.5,zc-2.2,M('plaDark'),0,0,24));
-  [0,1,2,3].forEach(i=>g.add(boxZ(1.2,5,zc+2.2,zc+2.6,M('pla'),Math.cos(i*PI/2)*3.5,Math.sin(i*PI/2)*3.5,i*PI/2)));
+function driveWheel(zc){ const g=new T.Group();                 // v6.2 驱动槽轮：前挡边 + 凸台 + O 型圈（内径 14 × 线径 3）+ 后挡圈，Ø24，槽宽 3.4 夹住地图盘上沿
+  const c0=zc-1.7, c1=zc+1.7, lathe=(pts,m)=>{ const l=new T.Mesh(new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),48),m); l.rotation.x=PI/2; g.add(l); };
+  lathe([[4,9.3],[11.5,9.3],[12,8.8],[12,c1+.8],[10.6,c1],[7.2,c1],[7.2,c0],[4,c0]],M('plaDark'));     // 本体：前挡边 + 喇叭口 + 凸台
+  lathe([[4.15,c0],[10.6,c0],[12,c0-.8],[12,1.1],[11.5,.6],[4.15,.6]],M('pla'));                          // 后挡圈
+  g.add(cylZ(4,-PL.t-1.5,c0,M('plaDark'),0,0,24)); g.add(cylZ(4,c0,9.3,M('plaDark'),0,0,24));
+  const t=new T.Mesh(new T.TorusGeometry(8.7,1.5,12,48),M('rubber')); t.position.z=zc; g.add(t);
   return g; }
 function screwFB(x,y,zBack,r=2.75){ const g=new T.Group(); g.add(cylZ(r,0,2,M('steel'),x,y,20)); g.add(cylZ(r*.6,zBack-2,0,M('steel'),x,y,12)); g.add(hexZ(r*2,zBack-2.4,zBack,M('steel'),x,y)); return g; }
 
@@ -194,7 +195,7 @@ function motorStation(o){ // o:{a,r,zc,ps}
   part(dev,{name:'28BYJ-48 步进电机',cat:'电机',src:'购买',spec:'5 V 版，机身 Ø28 × 19，耳孔距 35，轴 Ø5 双切边；2 颗 M3×8 + 螺母固定在摆臂上；驱动地图盘，24 小时一圈',step:ST.motor,ex:-1.6},g=>{
     const n=new T.Group(); n.position.set(wx,wy,zb0); n.rotation.z=o.a+PI/2; n.add(byj48()); g.add(n); });
   let wheel;
-  part(dev,{name:'地图盘驱动轮',cat:'传动',src:'打印 + 购买',spec:'打印轮毂（长轴套 Ø8 穿过底板长圆孔，双切边孔压在电机轴上）+ O 型圈 内径 14 × 线径 3 → 外径 Ø20',step:ST.motor,ex:1},g=>{
+  part(dev,{name:'地图盘驱动轮',cat:'传动',src:'打印 + 购买',spec:'v6.2 槽轮：打印本体（前挡边 + O 型圈凸台 + 长轴套 Ø8 穿过底板长圆孔，双切边孔压在电机轴上）+ 单独打印的后挡圈（套在轴套上，AB 胶粘到凸台台阶）+ O 型圈 内径 14 × 线径 3 坐在槽底 → 外径约 Ø20。挡边 Ø24、槽宽 3.4：地图盘上沿夹在两个挡边之间，前后只能动约 0.1 mm，和下面两个 V 槽托轮一起，前后方向也是三点卡住',step:ST.motor,ex:1},g=>{
     wheel=driveWheel(o.zc); wheel.position.set(wx,wy,0); g.add(wheel); });
   return {wheel, W:[wx,wy], F, A, u};
 }

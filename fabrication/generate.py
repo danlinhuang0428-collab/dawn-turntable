@@ -10,8 +10,8 @@ from manifold3d import Manifold as M, CrossSection as CS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LASER = os.path.join(HERE, 'laser')
-PRINT = os.path.join(HERE, 'print_v6_1')   # v6.1：塔座加磁吸定位（霍尔下面埋钢螺母）。只把改过的件写进来（见 CHANGED）；print/、print_v5/、print_v6/ 不动
-CHANGED = {'08_tonearm_tower'}
+PRINT = os.path.join(HERE, 'print_v6_2')   # v6.2：驱动轮改成带 O 型圈的槽轮（前后夹住地图盘上沿）。只把改过的件写进来（见 CHANGED）；print/、print_v5/、print_v6/、print_v6_1/ 不动
+CHANGED = {'06_drive_wheel_28BYJ', '06b_drive_flange'}
 WEB = os.path.join(HERE, 'web')
 os.makedirs(LASER, exist_ok=True); os.makedirs(PRINT, exist_ok=True)
 D2R = math.pi / 180
@@ -302,6 +302,27 @@ def v_idler():
     prof = [(6.475, 0), (10, 0), (10, 1.09), (8, 3.09), (8, 6.49), (9.71, 8.2), (4.6, 8.2), (4.6, 5.6), (5.5, 5.6), (5.5, 5), (6.475, 5)]
     return M.revolve(CS([prof]), SEG)
 
+# v6.2 驱动槽轮：前挡边 + O 型圈凸台 + 长轴套一体打印（前面贴床），后挡圈单独打印、套在轴套上粘到凸台台阶上。
+# 下面的 z 是“世界 z”（底板正面 = 0，地图盘 4.0 … 7.175），打印件局部 z = DW_FRONT − 世界 z（前面贴床）。
+DW_FRONT, DW_BACK = 9.3, 0.6          # 前挡边正面、后挡圈背面（离底板 0.6）
+DW_CH0, DW_CH1 = MAPC - 1.7, MAPC + 1.7   # 槽宽 3.4（地图盘 3.175，两边各约 0.11）
+DW_ROOT, DW_WALL, DW_RIM = 7.2, 10.6, 12.0   # O 型圈槽底半径（内径 14 → 撑大约 3%），直槽壁到 r10.6，挡边外半径（Ø24）
+DW_FLARE = 0.8                        # 直壁以外每边张开 0.8（喇叭口，方便盘边滑进去）
+def drive_wheel(sleeve_end, bore):
+    """本体：前挡边（带喇叭口）+ 凸台 r7.2（O 型圈坐在上面）+ Ø8 长轴套。前挡边正面贴床打印，无悬空。"""
+    L = lambda zw: DW_FRONT - zw
+    prof = [(0, L(DW_FRONT)), (DW_RIM - .5, L(DW_FRONT)), (DW_RIM, L(DW_FRONT) + .5), (DW_RIM, L(DW_CH1 + DW_FLARE)),
+            (DW_WALL, L(DW_CH1)), (DW_ROOT, L(DW_CH1)), (DW_ROOT, L(DW_CH0)), (0, L(DW_CH0))]
+    m = M.revolve(CS([[(r, z) for r, z in prof]]), SEG)
+    m += cyl(4, L(sleeve_end) - L(DW_CH0), L(DW_CH0))                  # 长轴套 Ø8：从槽的后壁一直到穿过底板
+    m -= bore(L(sleeve_end) + 2)
+    return m
+def drive_flange():
+    """后挡圈：平放打印（背面贴床），喇叭口朝上。套在长轴套上，前面顶住凸台台阶，AB 胶粘住。"""
+    t = DW_CH0 - DW_BACK
+    prof = [(4.15, 0), (DW_RIM - .5, 0), (DW_RIM, .5), (DW_RIM, t - DW_FLARE), (DW_WALL, t), (4.15, t)]
+    return M.revolve(CS([prof]), SEG)
+
 def drive_hub(sleeve, bore):
     m = cyl(8, 5) - (cyl(8.5, 3, 1) - cyl(7, 3, 1))                   # 轮毂 + O 型圈槽
     m += cyl(4, sleeve, 5)
@@ -400,7 +421,7 @@ if __name__ == '__main__':
         ('01_rear_box', rear_box(), 1), ('02_rear_cover', rear_cover(), 1),
         ('03_front_base', front_base(), 1), ('04_front_cap', front_cap(), 1),
         ('05_v_idler', v_idler(), 2),
-        ('06_drive_hub_28BYJ', drive_hub(byj_sleeve, bore_dd), 1),
+        ('06_drive_wheel_28BYJ', drive_wheel(MAPC - 2.5 - byj_sleeve, bore_dd), 1), ('06b_drive_flange', drive_flange(), 1),
         ('07_bracket_28BYJ', bracket('byj'), 1),
         ('08_tonearm_tower', tower(), 1), ('09_arm_hub', arm_hub(), 1),
         ('10_headshell', headshell(), 1), ('11_counterweight', counterweight(), 1), ('12_arm_rest', arm_rest(), 1),
