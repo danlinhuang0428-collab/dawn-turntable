@@ -1,0 +1,1004 @@
+<meta charset="utf-8">
+<title>黎明鸟鸣唱片机</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 方案页 = 名称 → 全宽 3D 工作台 → 单栏章节；指南页 = 阶段条 + 步骤列表（左）+ 粘性 3D（右） */
+:root{
+  --bg:#f2f3f6; --surface:#ffffff; --surface2:#e9ebf1; --fg:#161a25; --muted:#596079; --line:#d8dbe4;
+  --accent:#c4602a; --accent-soft:#f6e3d6; --ok:#1f7a4d; --ok-soft:#dcf1e5; --warn:#9a5b00; --warn-soft:#fbecd2;
+  --w12:#c62f3a; --w5:#d27a12; --w33:#2f6fd0; --sig:#55607a; --wg:#3a3f4b;
+  --stage:#141824;
+  --f-display:"Bricolage Grotesque","Noto Sans SC",system-ui,sans-serif;
+  --f-body:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f121a; --surface:#171b26; --surface2:#20263a; --fg:#e7e9f0; --muted:#9aa1b6; --line:#283043;
+  --accent:#f0a067; --accent-soft:#3a2a20; --ok:#5fcf98; --ok-soft:#173527; --warn:#f2b45a; --warn-soft:#3a2c14;
+  --w12:#ff6b74; --w5:#ffad4d; --w33:#7fb0ff; --sig:#a3acc4; --wg:#c9cede; --stage:#0b0e15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f121a; --surface:#171b26; --surface2:#20263a; --fg:#e7e9f0; --muted:#9aa1b6; --line:#283043;
+  --accent:#f0a067; --accent-soft:#3a2a20; --ok:#5fcf98; --ok-soft:#173527; --warn:#f2b45a; --warn-soft:#3a2c14;
+  --w12:#ff6b74; --w5:#ffad4d; --w33:#7fb0ff; --sig:#a3acc4; --wg:#c9cede; --stage:#0b0e15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(34px,6vw,60px);line-height:1.05;margin:8px 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-size:clamp(23px,3vw,30px);line-height:1.2;margin:0 0 12px;text-wrap:balance}
+h3{font-family:var(--f-display);font-size:18px;margin:0 0 8px}
+p{margin:0 0 10px}
+.lede{max-width:68ch;color:var(--muted);font-size:16px}
+.lede b{color:var(--fg)}
+section.sec{padding-block:44px;border-top:1px solid var(--line)}
+.prose{max-width:70ch}
+code,.mono{font-family:var(--f-mono);font-size:.9em}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+header.top{padding-block:36px 22px}
+.decision{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;margin-top:18px}
+.decision .pick{flex:1 1 320px;min-width:0;background:var(--surface);border:1.5px solid var(--accent);border-radius:12px;padding:16px 18px}
+.decision .pick .lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+.decision .pick h3{font-size:22px;margin:4px 0 6px}
+.decision ul{margin:0;padding-left:18px}
+.cta{display:flex;flex-direction:column;gap:10px;flex:0 1 260px}
+.cta a{display:block;text-decoration:none;border-radius:10px;padding:14px 16px;font-weight:700;border:1px solid var(--line);color:var(--fg);background:var(--surface)}
+.cta a.primary{background:var(--accent);color:#1a1208;border-color:var(--accent)}
+.cta a small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
+
+/* ---------- 3D ---------- */
+.stage-band{background:var(--stage);color:#d9deea}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:620px}
+#viewer{position:relative;min-height:620px;min-width:0;cursor:grab;background:#0e121b}
+#viewer canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#tip{position:absolute;pointer-events:none;background:#0b0e15ee;border:1px solid #2a3142;color:#e7ecf6;padding:8px 10px;border-radius:6px;font-size:12px;line-height:1.5;max-width:290px;z-index:3}
+#tip b{display:block;font-size:13px;color:#ffc79e} #tip i{display:inline-block;font-style:normal;font-size:11px;color:#9fd6e8;margin-bottom:2px}
+.hud{position:absolute;left:14px;top:12px;font-family:var(--f-mono);font-size:12px;line-height:1.6;color:#b9c2d6;pointer-events:none;z-index:2}
+.hud .big{font-size:19px;color:#fff;font-weight:600}
+.hint{position:absolute;left:14px;bottom:10px;font-size:12px;color:#8590a8;pointer-events:none;z-index:2}
+.stepcap{position:absolute;left:12px;right:12px;bottom:12px;background:#0b0e15dd;border:1px solid #2a3142;border-radius:8px;padding:8px 12px;font-size:13px;color:#e7ecf6;z-index:2}
+.stepcap b{color:#ffc79e}
+.panel{border-left:1px solid #232a3a;padding:16px;display:flex;flex-direction:column;gap:16px;max-height:620px;overflow:auto;font-size:13px}
+.panel h4{margin:0 0 6px;font-size:11px;font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:#8d97ad;font-weight:600}
+.btn{background:#222a3b;border:1px solid #344059;color:#e7ecf6;border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer;width:100%}
+.btn.on{background:#f0a067;color:#1a1208;border-color:#f0a067;font-weight:700}
+.btn:focus-visible,.plist button:focus-visible,input:focus-visible,.see:focus-visible,.copy:focus-visible,.nav-ph:focus-visible{outline:2px solid #8fa3ff;outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .btn{flex:1 1 70px;width:auto}
+input[type=range]{width:100%;accent-color:#f0a067}
+.chk2{display:flex;gap:8px;align-items:center;cursor:pointer}
+.plist{display:flex;flex-direction:column;gap:2px}
+.plist .cat{font-size:11px;color:#7d88a2;margin-top:6px}
+.plist button{text-align:left;background:transparent;border:0;color:#cfd6e6;padding:3px 6px;border-radius:5px;font:inherit;font-size:12.5px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.plist button small{color:#7d88a2;font-size:10.5px;white-space:nowrap}
+.plist button:hover{background:#1f2636}
+.plist button.sel{background:#f0a06733;color:#ffd2b0}
+
+/* ---------- content ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid2 > *{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.tbl{overflow-x:auto;margin:12px 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.bom{min-width:980px}
+table.bom td:nth-child(2){min-width:180px} table.bom td:nth-child(6){min-width:200px}
+.bom-h{margin-top:26px}.bom-h .cnt{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-weight:400}
+.badge{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+.b-buy{background:var(--surface2);color:var(--fg)} .b-print{background:var(--ok-soft);color:var(--ok)} .b-laser{background:var(--accent-soft);color:var(--accent)} .b-tool{background:var(--warn-soft);color:var(--warn)} .b-have{background:var(--ok);color:var(--surface)}
+code.q{display:inline-block;background:var(--surface2);padding:2px 6px;border-radius:5px;font-size:12px;margin-right:6px;user-select:all}
+.copy{font:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:1px 8px;cursor:pointer;margin-top:4px}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;max-width:80ch;margin:14px 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+pre{background:var(--stage);color:#dfe5f2;padding:16px;border-radius:10px;overflow-x:auto;font-family:var(--f-mono);font-size:12.5px;line-height:1.6;margin:12px 0}
+.svgbox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin:14px 0}
+.svgbox svg{min-width:860px;width:100%;height:auto;display:block}
+.fab-laser{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:12px 0 20px}
+.fab-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.fab-card .pv{aspect-ratio:1;background:#fff;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.fab-card .pv svg{width:100%;height:100%}.fab-card .pv svg [stroke]{vector-effect:non-scaling-stroke;stroke-width:1.1px}.fab-card .pv svg [stroke="#3b82f6"]{stroke-width:.5px}
+.fab-card h4{margin:0;font-size:15px}.fab-card p{margin:0;font-size:13.5px;color:var(--muted)}
+.fab-dl{display:flex;flex-wrap:wrap;gap:6px}.fab-dl a{font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:3px 9px;text-decoration:none;background:var(--bg)}
+.fab-print{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.fab-print tr[data-f]{cursor:pointer}.fab-print tr.on td{background:var(--accent-soft)}
+.fab-print td small{display:block;color:var(--muted)}#fabPrint{min-width:0;width:100%}#fabPrint td{white-space:normal}#fabPrint td.n{white-space:nowrap}
+.fab-view{position:sticky;top:16px;background:#0e121b;border-radius:10px;overflow:hidden;margin-top:12px}
+#fabView{height:340px}#fabView canvas{display:block;width:100%;height:100%}
+.fab-cap{color:#c9cfdd;font-size:13px;padding:8px 12px;border-top:1px solid #222a3b}
+@media(max-width:820px){.fab-print{grid-template-columns:1fr}.fab-view{position:static;order:-1}}
+footer{padding-block:30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+ol.risk{padding-left:20px} ol.risk li{margin:6px 0}
+
+/* ---------- SVG 图示 ---------- */
+svg text{fill:var(--fg);font-family:var(--f-body);font-size:13px}
+svg .t-s,svg .f-ms{font-size:11px;fill:var(--muted);font-family:var(--f-mono)}
+svg .t-b,svg .f-ml{font-weight:700;font-size:13px}
+svg .f-pin{font-size:9.5px;fill:var(--fg);font-family:var(--f-mono)}
+svg .bx{fill:var(--bg);stroke:var(--fg);stroke-width:1.2}
+svg .bx.mcu{fill:var(--accent-soft);stroke:var(--accent)}
+svg .sig,svg .f-w.sig{stroke:var(--sig);stroke-width:1.6;fill:none}
+svg .f-w{fill:none;stroke-width:1.8}
+svg .f-w.w12{stroke:var(--w12)} svg .f-w.w5{stroke:var(--w5)} svg .f-w.w33{stroke:var(--w33)} svg .f-w.wg{stroke:var(--wg)}
+svg rect.w12{fill:var(--w12)} svg rect.w5{fill:var(--w5)} svg rect.w33{fill:var(--w33)} svg rect.wg{fill:var(--muted)}
+svg .f-board{fill:#2f7a4a22;stroke:var(--ok);stroke-width:1.5}
+svg .f-hole{fill:var(--muted);opacity:.35}
+svg .f-mod{fill:var(--surface);stroke:var(--fg);stroke-width:1.3}
+svg .f-term{fill:#2e9a5a55;stroke:var(--ok)}
+svg .f-mnt{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2}
+svg .f-pad{fill:#c9a24a55;stroke:var(--muted);stroke-width:.8} svg .f-trc{stroke:var(--ok);stroke-width:5;opacity:.35;stroke-linecap:round}
+svg .f-keep{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3}
+svg .f-hdr{fill:var(--wg);stroke:none}
+svg .f-bus{stroke-width:3}
+svg .f-bus.wg{stroke:var(--wg)} svg .f-bus.w5{stroke:var(--w5)}
+svg .f-cap{fill:#1d3b7855;stroke:var(--w33)} svg .f-diode{fill:var(--fg)} svg .f-band{stroke:var(--surface);stroke-width:2}
+svg .f-res{fill:#d8c39a;stroke:var(--fg);stroke-width:.8}
+svg .f-c .f-w{opacity:.5;transition:opacity .15s,stroke-width .15s}
+svg .f-c.on .f-w{opacity:1;stroke-width:3.4}
+svg .f-badge circle{fill:var(--surface);stroke:var(--muted);stroke-width:1}
+svg .f-badge text{font-size:7px;font-family:var(--f-mono);font-weight:600}
+svg .f-c.on .f-badge circle{fill:var(--accent);stroke:var(--accent)}
+svg .f-acr{fill:#9fd6e833;stroke:#5fb4cf;stroke-width:1.2} svg .f-acr2{fill:#9fd6e81f;stroke:#5fb4cf;stroke-width:1.2}
+svg .f-steel{fill:#9aa0a8;stroke:var(--fg);stroke-width:.6} svg .f-nyl{fill:#f3efe2;stroke:var(--muted);stroke-width:.8}
+svg .f-pla{fill:var(--surface2);stroke:var(--fg);stroke-width:1.1} svg .f-brass{fill:#c9a24a;stroke:#8a6a22;stroke-width:.8}
+svg .f-nut{fill:#c9a24a;stroke:#8a6a22} svg .f-rub{fill:#222;stroke:var(--fg)} svg .f-bg{fill:var(--surface)}
+svg .f-dot{fill:var(--fg)} svg .f-acc{fill:none;stroke:var(--accent);stroke-width:2} svg .f-arrow{fill:var(--accent)}
+svg .f-ground{stroke:var(--muted);stroke-width:2} svg .f-plate{stroke:#5fb4cf;stroke-width:7;stroke-linecap:round} svg .f-arm{stroke:var(--fg);stroke-width:4;stroke-linecap:round}
+svg .f-vec{stroke:var(--w12);stroke-width:2.5} svg .f-vec2{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:5 3}
+.figwrap{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;overflow-x:auto}
+.figwrap svg.fig{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.figwrap svg.perf{max-width:520px;min-width:420px}
+
+/* ---------- 指南 ---------- */
+.g-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.g-top .wrap{padding-block:10px;display:flex;flex-direction:column;gap:8px}
+.g-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.g-row h1{font-size:22px;margin:0;flex:1 1 auto}
+.prog{flex:1 1 200px;min-width:160px;height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.prog > div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.g-lbl{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.g-btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
+.g-btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1208;font-weight:700}
+.navbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.nav-ph{flex:0 0 auto;display:flex;gap:6px;align-items:center;text-decoration:none;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px 10px 3px 4px;font-size:12.5px}
+.nav-ph .nav-n{width:20px;height:20px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-family:var(--f-mono);font-size:11px}
+.nav-ph .nav-c{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.nav-ph.done{border-color:var(--ok)} .nav-ph.done .nav-n{background:var(--ok);color:var(--surface)} .nav-ph.done .nav-c{color:var(--ok)}
+.g-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:24px;align-items:start;padding-block:20px 60px}
+.g-side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 112px)}
+#guideViewerSlot{height:min(66vh,560px);border-radius:12px;overflow:hidden;position:relative}
+#guideViewerSlot #viewer{height:100%;min-height:0}
+.g-side .sidenote{font-size:12.5px;color:var(--muted);margin-top:8px}
+.g-intro{max-width:70ch}
+.g-intro ul{padding-left:18px;margin:6px 0}
+.phase{margin-top:30px}
+.ph-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-bottom:2px solid var(--fg);padding-bottom:6px;margin-bottom:12px}
+.ph-head h2{margin:0;font-size:24px}
+.ph-n{font-family:var(--f-mono);font-size:12px;color:var(--accent);letter-spacing:.08em}
+.ph-time{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-left:auto}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;scroll-margin-top:130px}
+.step.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.step.complete{opacity:.62}
+.step.complete:hover,.step.complete.current{opacity:1}
+.step header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.step h3{margin:0;font-size:17px;flex:1 1 200px}
+.st-n{width:28px;height:28px;border-radius:8px;background:var(--surface2);display:grid;place-items:center;font-family:var(--f-mono);font-size:12px;font-weight:600}
+.step.complete .st-n{background:var(--ok);color:var(--surface)}
+.st-time{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.see{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:3px 8px;cursor:pointer}
+.need{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+ul.chk{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:4px}
+ul.chk label{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer}
+ul.chk label:hover{background:var(--surface2)}
+ul.chk input{width:20px;height:20px;flex:0 0 20px;margin-top:2px;accent-color:var(--ok)}
+ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
+.cid{font-family:var(--f-mono);font-size:11.5px;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:0 5px;margin-right:4px}
+.tipbox,.warnbox{font-size:13.5px;border-radius:8px;padding:8px 12px;margin:10px 0 0}
+.tipbox{background:var(--ok-soft)} .warnbox{background:var(--warn-soft)}
+.tipbox b,.warnbox b{margin-right:8px} .tipbox b{color:var(--ok)} .warnbox b{color:var(--warn)}
+.g-done{margin-top:30px}
+
+@media (max-width:900px){
+  .stage{grid-template-columns:1fr}
+  .stage #viewer{min-height:440px;height:440px}
+  .panel{border-left:0;border-top:1px solid #232a3a;max-height:none}
+  .grid2{grid-template-columns:1fr}
+  .g-body{grid-template-columns:1fr}
+  .g-side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 104px);z-index:10;order:-1}
+  #guideViewerSlot{height:32vh;min-height:220px}
+  .g-side .sidenote{display:none}
+  .step{scroll-margin-top:calc(32vh + 130px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<!-- ================= 方案页 ================= -->
+<div id="v-plan">
+<header class="top wrap">
+  <div class="eyebrow">技术方案 · v5 · 2026-12</div>
+  <h1>黎明鸟鸣唱片机</h1>
+  <p class="lede">一块 30 cm 的方形亚克力斜靠在桌上，一张刻着世界地图的透明唱片绕着中心转，<b>每 24 小时转一圈</b>，让唱针永远指着正在天亮的那条经线。把唱臂转到地图上方就开始播放 BirdWeather 上这条经线附近刚录到的鸟鸣，放回托架就停。整机用一个<b>充电宝</b>供电，不需要电源适配器，也不需要电脑。</p>
+  <div class="decision">
+    <div class="pick">
+      <div class="lbl">方案已定</div>
+      <h3>v4 · 30 cm 版</h3>
+      <p class="muted" style="margin:0 0 6px">在 v3（只有地图盘、充电宝供电）的基础上整体缩小：</p>
+      <ul>
+        <li>底板 400 → <b>300 × 300</b>，地图盘 Ø318 → <b>Ø240</b></li>
+        <li>前盒 Ø100 → Ø84，给地图留出更宽的一圈</li>
+        <li>驱动轮移到 110°，唱臂枢轴移到 (124, 84)，腿移到 (±100, 128)，全部零件都在板内</li>
+        <li>腿管 283 mm，倾角仍约 44°；整机约 1.35 kg</li>
+        <li>电路、充电宝供电、AI 鸟叫筛选都不变</li>
+      </ul>
+    </div>
+    <div class="cta">
+      <a class="primary" href="#guide">安装指南 →<small>按步骤打勾，进度自动保存</small></a>
+      <a href="#bom">采购清单<small>附 Amazon 搜索词，可一键复制</small></a>
+      <a href="#tilt">斜放会不会脱轨？<small>结论与对策</small></a>
+      <a href="#fab">加工文件<small>DXF 激光切割 + STL 3D 打印</small></a>
+      <a href="#ai">AI 鸟叫筛选<small>板子上的小模型，跳过没鸟的录音</small></a>
+    </div>
+  </div>
+</header>
+
+<div class="stage-band">
+  <div class="stage">
+    <div id="planViewerSlot">
+      <div id="viewer" aria-label="唱片机 3D 模型">
+        <div class="hud" id="hud"></div>
+        <div id="tip" hidden></div>
+        <div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 右键平移 · 悬停查看零件</div>
+        <div class="stepcap" id="stepcap" hidden></div>
+      </div>
+    </div>
+    <aside class="panel" aria-label="模型控制">
+      <div><h4>唱针开关</h4><button class="btn on" id="armBtn">唱臂在地图上方 · 播放中</button></div>
+      <div>
+        <h4>时间（UTC）</h4>
+        <input type="range" id="tSlider" min="0" max="24" step="0.01" aria-label="模拟 UTC 时刻">
+        <div class="row" style="margin-top:6px"><button class="btn" id="ffBtn">快进 1 小时/秒</button><button class="btn" id="nowBtn">回到现在</button></div>
+      </div>
+      <div>
+        <h4>视图</h4>
+        <label for="exp">拆解距离</label>
+        <input type="range" id="exp" min="0" max="1" step="0.01" value="0">
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <label class="chk2"><input type="checkbox" id="xray"> 透视前盒和后盒（看内部走线）</label>
+          <label class="chk2"><input type="checkbox" id="hidePlate"> 隐藏底板</label>
+          <label class="chk2"><input type="checkbox" id="hideDiscs"> 隐藏地图盘</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" data-v="iso">轴测</button><button class="btn" data-v="front">正面</button><button class="btn" data-v="side">侧面</button>
+          <button class="btn" data-v="back">背面</button><button class="btn" data-v="rear">后盒</button><button class="btn" data-v="motors">电机</button>
+        </div>
+      </div>
+      <div><h4>零件（点击单独查看）</h4><div class="plist" id="plist"></div></div>
+    </aside>
+  </div>
+</div>
+
+<section class="sec" id="tilt"><div class="wrap">
+  <h2>斜放 45° 会不会位移或脱轨？</h2>
+  <p class="prose"><b>正常使用不会。</b>托轮在下、驱动轮在上，专门为斜放设计。实际倾角由腿长决定：腿用 283 mm 灯管时约 44°；每长 25 mm 大约变陡 2–3°。</p>
+  <div class="figwrap" style="max-width:720px"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>为什么稳</h3>
+      <ol class="risk">
+        <li><b>地图盘被三点卡住。</b>斜放后，地图盘重量约 0.7 倍沿板面向下，把它压进下方两个 V 槽托轮；顶部驱动轮由弹簧压住上沿。地图盘约 170 g，每个托轮承受约 0.85 N。</li>
+        <li><b>另外 0.7 倍把地图盘压向底板。</b>这个力由 V 槽靠底板一侧的斜面接住，地图盘离底板 4 mm、离前盒 2.8 mm，转起来两边都不蹭。</li>
+        <li><b>唱臂不会自己转。</b>唱臂转轴垂直于板面，斜放后重力会带着它转。配重球里放 M8 螺母，把唱臂重心调到转轴上就不会动（安装指南第 12 阶段）。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>剩下的风险和对策</h3>
+      <ol class="risk">
+        <li><b>搬动、倒放、侧翻</b>时唱片可能从 V 槽里滑出。对策：搬之前把唱臂放回托架，用手按住唱片，或先取下唱片。</li>
+        <li><b>驱动轮打滑</b>，地图位置慢慢偏。对策：换稍硬的拉簧，或把 O 型圈擦干净。零点霍尔每转一圈（每天）自动校正一次，误差不会累积。</li>
+        <li><b>亚克力开裂</b>：腿孔两侧都是 Ø30 大垫圈 + 橡胶垫圈，把力摊开；螺母只拧到腿不晃。</li>
+        <li><b>整机往后滑</b>：底边贴 4 颗硅胶防撞粒，腿底套硅胶脚套。桌面太滑可以再垫一块软木。</li>
+        <li><b>背后元件碰桌面</b>：电机在上半部分，后盒（Ø120）最低点离桌面约 3.6 cm，模型已经核对过。USB 线从后盒朝下的缺口出来，自然垂到桌面。</li>
+      </ol>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>承重够吗？要不要在后盒加第三条腿？</h3>
+    <p class="prose">整机约 <b>1.35 kg</b>（底板 0.68、地图盘 0.17、电机电路盒子和唱臂 0.4、腿 0.1）。重心离底边近，所以 <b>约 70% 的重量压在底边的防撞粒上</b>，两条腿各自只承受约 0.2 kg（沿管子方向约 3 N）。1/8 IP 灯管能承受这个力的几百倍，不会弯也不会压垮。</p>
+    <p class="prose"><b>不建议加第三条腿。</b></p>
+    <ol class="risk">
+      <li><b>会多一个着地点。</b>底边 + 两条腿已经是稳定的“三点”。再加一个，桌面只要有一点不平就会晃，四个点不会同时着地。</li>
+      <li><b>后盒不是受力件。</b>它是打印件，只用一颗灯管螺母和 3 颗 M3 固定。腿从这里受力，会把力传到中心孔附近的亚克力上。</li>
+      <li><b>底板本身不会塌。</b>按 6.35 mm 亚克力估算，中间下垂不到 0.5 mm。地图盘、托轮、电机都装在同一块板上，一起移动，不会因此跑偏。</li>
+    </ol>
+    <p class="prose muted">真正需要防的是被碰撞或搬动时腿孔受到的杠杆力。所以这一版把腿孔两侧换成大垫圈 + 橡胶垫圈，用螺母夹紧，不再只靠一颗螺丝。</p>
+  </div>
+</div></section>
+
+<section class="sec" id="struct"><div class="wrap">
+  <h2>结构与尺寸</h2>
+  <p class="prose">美国买到的亚克力是英制厚度，所以底板用 1/4"（6.35 mm），地图盘用 1/8"（3.175 mm）。下表 Z = 0 是底板正面，正数朝前，单位 mm。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>层</th><th>Z 范围</th><th>尺寸</th><th>怎么固定</th></tr></thead>
+    <tbody>
+      <tr><td>后盒（含后盖）</td><td class="n">−48 – −6.35</td><td class="n">Ø120</td><td>螺纹管 + 螺母 B 夹在底板背面，3 颗 M3 防转</td></tr>
+      <tr><td>背面电机 + 摆臂</td><td class="n">−29 – −6.35</td><td>28BYJ-48 在 110°</td><td>摆臂枢轴 + 拉簧</td></tr>
+      <tr><td>底板</td><td class="n">−6.35 – 0</td><td class="n">300 × 300</td><td>底边着地 + 两条腿</td></tr>
+      <tr><td>中心螺纹管</td><td class="n">−13.8 – 16.2</td><td>1/8 IP，30 mm</td><td>螺母 A、B 夹住底板和后盒</td></tr>
+      <tr><td>螺母 A</td><td class="n">0 – 3.2</td><td>1/8 IP</td><td>在地图盘中孔里，不碰地图盘</td></tr>
+      <tr><td>地图盘</td><td class="n">4.0 – 7.2</td><td class="n">Ø240 / 孔 Ø30</td><td>托轮 200° + 340°（R128），驱动轮 110°</td></tr>
+      <tr><td>螺母 C · 前盒底座 · 螺母 D</td><td class="n">6.8 – 15.7</td><td>1/8 IP · Ø84</td><td>螺母 C 在地图盘中孔里；底座离地图盘 2.8 mm</td></tr>
+      <tr><td>前盒（扬声器）</td><td class="n">10 – 32</td><td class="n">Ø84</td><td>3 颗 M3 合到底座；扬声器磁铁离管口 1.8 mm</td></tr>
+      <tr><td>唱臂塔座 · 唱臂</td><td class="n">塔座 0 – 20；臂管中心 26.6；针尖 8.7</td><td>枢轴 (124, 84)，臂长 104.5</td><td>打印轴套 + M8-40 法兰螺栓（不用轴承）；打印唱针离地图盘约 1.5 mm</td></tr>
+      <tr><td>螺纹管腿</td><td class="n">+4.7 – −274</td><td>1/8 IP 灯管 283 mm + 脚套</td><td>穿过底板，两侧螺母夹紧</td></tr>
+    </tbody>
+  </table></div>
+  <h3>底板孔位（给激光切割用）</h3>
+  <p class="prose muted">坐标原点在底板中心，x 向右、y 向上，角度从 3 点钟方向逆时针算。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>孔</th><th>位置</th><th>尺寸</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>中心孔</td><td class="n">(0, 0)</td><td class="n">Ø10.8</td><td>1/8 IP 螺纹管</td></tr>
+      <tr><td>后盒防转孔 ×3</td><td class="n">R40 · 90° / 210° / 330°</td><td class="n">Ø3.8</td><td>#6 钣金螺丝</td></tr>
+      <tr><td>腿孔 ×2</td><td class="n">(±100, 128)</td><td class="n">Ø10.8</td><td>1/8 IP 螺纹管</td></tr>
+      <tr><td>托轮孔 ×2</td><td class="n">R128 · 200° / 340°</td><td class="n">Ø4.3</td><td>M4</td></tr>
+      <tr><td>驱动轮长圆孔</td><td class="n">(−44.5, 122.2)</td><td class="n">宽 9，沿径向长 14</td><td>驱动轮轴套穿过，能前后摆 5 mm</td></tr>
+      <tr><td>摆臂枢轴孔</td><td class="n">(−61.4, 116.0)</td><td class="n">Ø3.4</td><td>M3×16</td></tr>
+      <tr><td>弹簧锚点孔</td><td class="n">(−22.8, 115.2)</td><td class="n">Ø3.4</td><td>M3×10</td></tr>
+      <tr><td>唱臂塔座孔 ×3</td><td class="n">以 (124, 84) 为圆心 R11，0° / 120° / 240°</td><td class="n">Ø3.8</td><td>#6 钣金螺丝</td></tr>
+      <tr><td>唱臂螺栓孔</td><td class="n">(124, 84)</td><td class="n">Ø9</td><td>M8 螺栓末端伸进来</td></tr>
+      <tr><td>唱臂霍尔穿线孔</td><td class="n">以 (124, 84) 为圆心 R15.5，256°</td><td class="n">Ø4</td><td>正对塔座的 Ø3 线孔</td></tr>
+      <tr><td>唱臂托架孔</td><td class="n">(133.3, −6.1)</td><td class="n">Ø3.8</td><td>#6 钣金螺丝</td></tr>
+      <tr><td>零点霍尔方孔</td><td class="n">(−100, 0)</td><td class="n">4.3 × 3.2</td><td>A3144 齐平嵌入</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="motor"><div class="wrap">
+  <h2>电机与传动</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>用途</th><th>电机 · 驱动</th><th>传动比</th><th>电机转速 / 步频</th></tr></thead>
+    <tbody>
+      <tr><td>地图盘 1 圈 / 24 h</td><td>28BYJ-48 5V · ULN2003</td><td class="n">R120 / r10 = 12.0</td><td class="n">每天 12 圈 ≈ 48 912 半步，约 1.77 s 一步</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">驱动轮是 Ø20 橡胶轮，装在可以摆动的打印支架上，由小拉簧压向地图盘边缘。驱动轮放在顶部，斜放后地图盘的重量把它压在下方托轮上，驱动轮只需要很小的压力就不会打滑。</p>
+  <p class="prose">电机每走完一步就把线圈断电，靠减速齿轮箱和弹簧压力保持位置。这样电机几乎不耗电、不发热，充电宝也更耐用。</p>
+</div></section>
+
+<section class="sec" id="circuit"><div class="wrap">
+  <h2>电路与供电</h2>
+  <p class="prose">全部电路都在后盒（Ø120）里的一块 Arduino Uno 原型扩展板（当洞洞板用）上，竖放在中心管左边（从正面看），套在后盒的 4 根定位销上。Feather 和功放插在排母上，坏了可以直接拔下更换；功放转 90° 插，一半伸出板边；两个霍尔的线拧进 2.54 mm 螺丝端子；ULN2003 驱动板粘在洞洞板旁边的打印垫块上，用 6 根杜邦线接过来。扬声器在前盒里，两根线从中心螺纹管里穿到后盒，直接拧进功放自带的端子。</p>
+  <div class="svgbox">
+    <svg viewBox="0 0 960 470" role="img" aria-label="接线总图">
+      <rect class="bx" x="20" y="40" width="150" height="70" rx="6"/><text x="32" y="66" class="t-b">充电宝</text><text x="32" y="86" class="t-s">5 V ≥ 2 A，放在桌上</text><text x="32" y="102" class="t-s">（或手机充电头）</text>
+      <path d="M170 75 H330" style="stroke:var(--w5);stroke-width:2.4;fill:none"/><text x="196" y="66" class="t-s">USB-C 线 1–1.5 m</text>
+      <rect class="bx mcu" x="330" y="30" width="230" height="330" rx="8"/>
+      <text x="345" y="56" class="t-b">ESP32 Feather V2</text><text x="345" y="74" class="t-s">后盒内 · USB-C 朝下</text>
+      <g class="t-s"><text x="345" y="104">USB（5 V 出）</text><text x="345" y="122">GND</text>
+        <text x="545" y="104" text-anchor="end">33 · BCLK</text><text x="545" y="122" text-anchor="end">32 · LRC</text><text x="545" y="140" text-anchor="end">27 · DIN</text>
+        <text x="545" y="190" text-anchor="end">TX · GPIO8</text><text x="545" y="208" text-anchor="end">RX · GPIO7</text><text x="545" y="226" text-anchor="end">MI · GPIO21</text><text x="545" y="244" text-anchor="end">MO · GPIO19</text>
+        <text x="545" y="300" text-anchor="end">A5 · GPIO4</text><text x="545" y="318" text-anchor="end">A1 · GPIO25</text>
+        <text x="345" y="340">13 · 板载红灯（心跳）</text></g>
+      <rect class="bx" x="20" y="170" width="245" height="130" rx="6"/><text x="32" y="194" class="t-b">5V 总线 / GND 总线</text>
+      <text x="32" y="216" class="t-s">从 Feather 的 USB 脚分出 5 V 给：</text><text x="32" y="234" class="t-s">· 功放 VIN</text><text x="32" y="252" class="t-s">· ULN2003 +</text><text x="32" y="270" class="t-s">· 两个霍尔 VCC</text><text x="32" y="288" class="t-s">没有 12 V，没有降压模块</text>
+      <path d="M330 100 H290 V200 H265" style="stroke:var(--w5);stroke-width:1.8;fill:none"/>
+      <rect class="bx" x="640" y="40" width="170" height="100" rx="6"/><text x="652" y="64" class="t-b">MAX98357A</text><text x="652" y="82" class="t-s">I²S 3 W 功放</text><text x="652" y="100" class="t-s">VIN 5 V · GAIN、SD 不接</text>
+      <rect class="bx" x="840" y="55" width="105" height="66" rx="33"/><text x="858" y="80" class="t-b">扬声器</text><text x="858" y="98" class="t-s">前盒 · 线穿管</text>
+      <path class="sig" d="M810 80 H840 M810 96 H840"/>
+      <path class="sig" d="M560 100 H640"/><path class="sig" d="M560 118 H600 V112 H640"/><path class="sig" d="M560 136 H610 V124 H640"/>
+      <rect class="bx" x="640" y="170" width="170" height="96" rx="6"/><text x="652" y="194" class="t-b">ULN2003</text><text x="652" y="212" class="t-s">IN1–IN4 · + 5 V · −</text><text x="652" y="230" class="t-s">6 根 20 cm 杜邦线</text>
+      <rect class="bx" x="840" y="180" width="105" height="76" rx="6"/><text x="852" y="204" class="t-b">28BYJ-48</text><text x="852" y="222" class="t-s">地图盘</text><text x="852" y="240" class="t-s">XH 插头</text>
+      <path class="sig" d="M810 218 H840"/>
+      <path class="sig" d="M560 186 H640"/><path class="sig" d="M560 204 H640"/><path class="sig" d="M560 222 H640"/><path class="sig" d="M560 240 H640"/>
+      <rect class="bx" x="640" y="290" width="140" height="64" rx="6"/><text x="652" y="314" class="t-b">霍尔 A3144</text><text x="652" y="332" class="t-s">唱臂开关</text>
+      <rect class="bx" x="800" y="290" width="145" height="64" rx="6"/><text x="812" y="314" class="t-b">霍尔 A3144</text><text x="812" y="332" class="t-s">地图盘零点</text>
+      <path class="sig" d="M560 296 H600 V322 H640"/><path class="sig" d="M560 314 H590 V380 H872 V354"/>
+      <text x="345" y="410" class="t-s">两个霍尔用 ESP32 内部上拉（不需要外接电阻）；VCC 接 5 V，输出是开漏，只会被拉到 3.3 V，不会伤 ESP32。</text>
+      <g transform="translate(20,430)"><rect class="w5" width="34" height="16" rx="3"/><text x="40" y="12" class="t-s">5 V</text><rect class="wg" x="90" width="34" height="16" rx="3"/><text x="130" y="12" class="t-s">信号 / 共地</text></g>
+    </svg>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Feather 引脚</th><th>GPIO</th><th>接到</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td class="n">A5</td><td class="n">4</td><td>唱臂霍尔 OUT</td><td>内部上拉。唱臂转到地图盘上方 → 磁铁对准霍尔 → 低电平 = 播放</td></tr>
+      <tr><td class="n">A1</td><td class="n">25</td><td>零点霍尔 OUT</td><td>内部上拉。地图盘磁铁每天经过一次 → 校零</td></tr>
+      <tr><td class="n">TX / RX / MI / MO</td><td class="n">8 / 7 / 21 / 19</td><td>ULN2003 IN1 / IN2 / IN3 / IN4</td><td>AccelStepper HALF4WIRE，代码里顺序写成 IN1, IN3, IN2, IN4</td></tr>
+      <tr><td class="n">33 / 32 / 27</td><td class="n">33 / 32 / 27</td><td>MAX98357A BCLK / LRC / DIN</td><td>I²S 音频</td></tr>
+      <tr><td class="n">USB</td><td>—</td><td>5V 总线</td><td>充电宝（或电脑）插 USB-C 时这里是 5 V</td></tr>
+      <tr><td class="n">GND</td><td>—</td><td>GND 总线</td><td>—</td></tr>
+      <tr><td class="n">13</td><td class="n">13</td><td>板载红灯</td><td>固件让它每 2 秒闪一下，表示正在运行</td></tr>
+      <tr><td class="n">EN、BAT、3V</td><td>—</td><td>不接</td><td>EN 接到 GND 会让 Feather 关机，焊的时候注意别连上</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>为什么不用电源适配器</h3>
+  <p class="prose">去掉纹路盘以后，剩下的东西全都在 5 V 下工作：28BYJ-48 是 5 V 电机，MAX98357A 支持 2.5–5.5 V，A3144 要 4.5 V 以上，Feather 本身就从 USB 取电。之前要 12 V，只是因为 NEMA 8 要转到 568 rpm。所以现在<b>一个充电宝插 USB-C 就够了</b>，也可以用任何手机充电头插墙。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>谁在用电</th><th>电流（5 V）</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>ESP32（Wi-Fi 常开）</td><td class="n">0.10 – 0.15 A</td><td>Wi-Fi 不休眠，播放更稳，也让充电宝不会因为电流太小自动关机；AI 判断时 CPU 满载，多约 0.03 A</td></tr>
+      <tr><td>功放 + 扬声器</td><td class="n">平均 0.1 – 0.3 A，峰值约 0.6 A</td><td>只在唱臂放下时播放；固件里 VOLUME = 0.5</td></tr>
+      <tr><td>28BYJ-48</td><td class="n">走步时约 0.2 A</td><td>每 1.3 秒走一步，只通电几毫秒，平均几乎为 0</td></tr>
+      <tr><td>两个霍尔</td><td class="n">约 0.01 A</td><td>—</td></tr>
+      <tr><td><b>合计</b></td><td class="n"><b>待机约 0.15 A，播放约 0.3 – 0.45 A，峰值 &lt; 1 A</b></td><td>任何 2 A 的 USB 口都够</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">10 000 mAh 的充电宝（实际能放出约 25 Wh）：只走地图大约能用 <b>30 小时以上</b>；一直播放大约 <b>15 小时</b>。长期摆着用，建议换成手机充电头插墙。</p>
+  <p class="note"><b>充电宝自动关机：</b>有些充电宝发现电流很小（低于 50–100 mA）就会自己断电。这台机器待机约 150 mA，大多数充电宝不会断；安装指南第 5 阶段有一步专门测试 10 分钟。如果会断，打开充电宝的“小电流模式”（很多是双击电源键），或换一个。</p>
+  <p class="prose">洞洞板的具体布局和每一根焊线，在<a href="#guide">安装指南</a>第 4 阶段，一根线一个勾。</p>
+</div></section>
+
+<section class="sec" id="bom"><div class="wrap">
+  <h2>采购清单</h2>
+  <p class="prose">每一行都标了来源。<span class="badge b-buy">购买</span> 直接在 Amazon 搜；<span class="badge b-laser">激光切割</span> 用已买的 12×12 板材，带 DXF 去 Jacobs Hall 自己切；<span class="badge b-print">3D 打印</span> PLA 或 PETG 都行，自己打或用 Craftcloud 等打印服务；<span class="badge b-tool">工具</span> 已经有的就不用买；<span class="badge b-have">已有</span> 是你手上已经有的东西。</p>
+  <p class="note"><b>你手上的其他元件</b>（L298N、130 小电机、齿轮减速电机、MPU-6050、APDS9960、NeoPixel 灯条、MAX4466 麦克风放大器、振动马达板）这一版都用不到，先收起来。</p>
+  <p class="note"><b>唱臂管材质：</b>碳纤维管 Ø6/Ø4。它比铝管轻，重心更容易调到转轴上，斜放时唱臂不会自己转。唱臂的其他部分（枢轴套、唱头、配重球、塔座）都是 3D 打印。</p>
+  <div id="bomList"></div>
+</div></section>
+
+<section class="sec" id="fab"><div class="wrap">
+  <h2>加工文件</h2>
+  <p class="prose">下面是全部的激光切割文件（DXF，2 个）和 3D 打印文件（STL，13 个），单位 mm，尺寸和孔位都与上面的 3D 模型一致。直接把文件发给加工方即可。</p>
+  <p class="note"><b>怎么下载：</b>这个网页只能放文本文件，所以每个文件名末尾多了 <code>.txt</code>。点链接会打开一页文字：右键（或 Cmd+S）“另存为”，再把文件名末尾的 <code>.txt</code> 删掉，变回 <code>.dxf</code> / <code>.stl</code>，就能发给加工方或拖进切片软件。</p>
+  <h3>激光切割（亚克力）</h3>
+  <p class="prose muted">颜色含义：<b style="color:#e5484d">红 = 切穿</b>，<b style="color:#3b82f6">蓝 = 线雕</b>，<b style="color:#22a06b">绿 = 面雕</b>。DXF 里分在 CUT / SCORE / FILL 三个图层。</p>
+  <div class="fab-laser" id="fabLaser"></div>
+  <h3>3D 打印（PLA 或 PETG）</h3>
+  <p class="prose muted">通用设置：0.2 mm 层高、外壁 3 圈、填充 30%、不需要支撑（后盒的螺丝座下面已经做了 45° 斜撑）。每个文件都已经摆成推荐的打印方向。点一行可以在右边转着看。</p>
+  <div class="fab-print">
+    <div class="tbl"><table class="stack" id="fabPrint"><thead><tr><th>文件</th><th>数量</th><th>尺寸 (mm)</th><th>打印要点</th></tr></thead><tbody></tbody></table></div>
+    <div class="fab-view"><div id="fabView"></div><div class="fab-cap" id="fabCap">点左边任意一行</div></div>
+  </div>
+  <h3>v5.1：按你手上的洞洞板和螺丝改</h3>
+  <ul class="prose">
+    <li><b>洞洞板是 Arduino Uno 原型扩展板</b>（ELECTRONICS SALON，20 × 26 孔）。后盒里的 4 根立柱移到 Uno 的 4 个安装孔位置，顶上做成 Ø2.8 定位销，插进 Ø3.2 安装孔后点热熔胶，不用螺丝。焊接布局的孔位完全没变：只用中间第 3–18 列、第 2–23 行，两边排针焊盘和缺孔的位置都避开了。</li>
+    <li><b>螺丝改成 McMaster 套装里的英制 #6 钣金螺丝</b>（外径约 3.5 mm，比 M3 粗）：打印件里的底孔 Ø2.9；底板上后盒防转 3 孔、塔座 3 孔、唱臂托架 1 孔从 Ø3.4 改成 Ø3.8；后盖和前盒罩的过孔也改成 Ø3.8。电机摆臂那 3 处仍用 M3 机械螺丝 + 螺母。</li>
+    <li><b>PLA 也可以打</b>：受力都很小，比 PETG 更好打。只是 PLA 约 55 °C 会变软，别放在晒太阳的窗台或车里；拧螺丝别太用力。</li>
+    <li>又多改了 02 后盖、04 前盒罩（只是过孔变大，已经打印的可以用钻头扩孔）。新文件都在 <code>fabrication/print_v5/</code>。</li>
+  </ul>
+  <h3>v5：不用轴承、热熔螺母和黄铜棒</h3>
+  <p class="prose muted">改过的 7 个 STL 放在新文件夹 <code>fabrication/print_v5/</code>；旧的 <code>print/</code> 没动。底板 DXF 也改了（唱臂处的两个孔）。</p>
+  <ul class="prose">
+    <li><b>唱臂不用 608ZZ</b>：新增打印轴套（13_arm_bushing，法兰 Ø20 + 套筒 Ø11）。M8-40 法兰螺栓从上往下穿过 M8 尼龙垫圈、轴套、塔座，拧进塔座底部卡住的 M8 螺母，把轴套压死；唱臂枢轴套（内孔改成 Ø11.2）在轴套外面转。</li>
+    <li><b>唱臂塔座</b>重画：中间 Ø8.4 通孔，底面 M8 螺母槽，霍尔线从 Ø3 孔直接往下，不再走底面槽。底板上原来的 Ø5 孔改成 Ø9（螺栓末端）+ 旁边一个 Ø4 穿线孔。</li>
+    <li><b>唱针改成打印</b>：和唱头一体（圆锥，根部 Ø4、针尖 Ø1.2），唱头倒过来打印、唱针朝上；针尖离地图盘约 1.5 mm。</li>
+    <li><b>不用热熔螺母</b>：螺丝孔改成自攻底孔（后盒、前盒底座、塔座、唱臂托架）；后盒的 3 根防转柱加高到 6 mm。</li>
+    <li>碳纤维管改成 <b>97 mm + 36.5 mm</b>（枢轴套内孔变大，管子往外让 1.1 mm）。</li>
+    <li>底边 U 型护边换成 <b>4 颗硅胶防撞粒</b>；托轮用 M4×25 盘头螺丝 + 弹簧垫圈 + M4 螺母；腿上的橡胶垫圈换成 M10 尼龙垫圈。</li>
+    <li>要重新打印：01 后盒、03 前盒底座、08 塔座、09 枢轴套、10 唱头、12 唱臂托架，新打 13 轴套。02 后盖、04 前盒罩、05–07、11 不变。</li>
+  </ul>
+  <h3>v4.1：后盒缩小到 Ø120</h3>
+  <ul class="prose">
+    <li><b>只改了后盒和后盖</b>（01_rear_box、02_rear_cover，Ø150 → Ø120），这两个要重新打印。中心螺纹管、螺母 A/B、底板上所有孔（包括 R40 的 3 个防转孔）、前盒、地图盘、唱臂、电机都没动，已经打印好的前盒照用。</li>
+    <li><b>洞洞板换成 5 × 7 cm</b>（18 × 24 孔），竖放；4 根立柱改用 M2×6 自攻螺丝，热熔螺母从 17 颗减到 13 颗。功放转 90° 插，一半伸出板边；ULN2003 粘在后盒里新加的打印垫块上。</li>
+    <li><b>修正 Feather 排针间距</b>：两排排针相距 0.8″（20.32 mm），之前的布局图按 0.9″ 画，Feather 插不进去。新图已经改对。</li>
+    <li>霍尔端子改成 2.54 mm 间距（3.5 mm 的脚和洞洞板孔距对不上）；5V 总线缩短，避免功放 GND 和 ULN“−”的线碰到它。</li>
+    <li>USB 线缺口从 256° 移到 253°，对准 Feather 的新位置。后盒最低点离桌面约 3.6 cm（原来 2.5 cm）。固件不用改。</li>
+  </ul>
+  <h3>v4 改了的地方（30 cm 版）</h3>
+  <ul class="prose">
+    <li><b>底板 300 × 300</b>（文件 plate_300x300_6.35mm），<b>地图盘 Ø240</b>（map_disc_D240_3.175mm_MIRRORED）。旧的 400 / Ø318 文件已经删掉，别用错。</li>
+    <li><b>3D 打印件里改了 3 个</b>：前盒底座、前盒盖（Ø100 → Ø84）和唱臂塔座（霍尔槽角度）。其余 9 个尺寸不变，但请统一用新文件打印。</li>
+    <li>腿灯管 375 → 283 mm，U 型护边 400 → 300 mm，唱臂前段碳管改成 98 mm。</li>
+    <li>固件只改了一行：MAP_RATIO = 120.0 / 10。</li>
+  </ul>
+  <h3>v3 改了的地方</h3>
+  <ul class="prose">
+    <li><b>去掉纹路盘</b>：不再切 Ø341 那张亚克力；底板上少了纹路盘的 2 个托轮孔和 NEMA 8 的长圆孔、枢轴孔、锚点孔。</li>
+    <li><b>打印件从 14 种减到 12 种</b>：去掉 NEMA 8 的驱动轮毂和摆臂支架；托轮只打 2 个。</li>
+    <li><b>唱臂塔座从 26 mm 降到 20 mm</b>，唱臂托架同步降低 6 mm，针尖正好离地图盘 1 mm。</li>
+    <li><b>前盒往后靠 6 mm</b>：螺母 C 放进地图盘中孔里，前盒底座离地图盘 2.8 mm。中心管改成 30 mm，从腿用的灯管上切下来，不用另买。</li>
+    <li><b>后盒去掉 DC 插座孔</b>，侧壁朝下开一个 USB 线缺口（宽 7、深 17，从后盖一侧开口），USB 线插好后直接从这里出来。</li>
+    <li><b>洞洞板按 Feather V2 重新布局</b>：没有电阻、电容、二极管，霍尔用 ESP32 内部上拉。</li>
+  </ul>
+</div></section>
+
+<section class="sec" id="ai"><div class="wrap">
+  <h2>AI 鸟叫筛选</h2>
+  <p class="prose">BirdWeather 上的录音都是 BirdNET 判断“有鸟”之后才上传的，但实际听下来很多段没有鸟叫。我随机下载了 160 段黎明录音（和唱片机的查询条件一样）实测，问题分成三种：</p>
+  <div class="tbl"><table>
+    <thead><tr><th>问题</th><th>实测</th><th>怎么处理</th></tr></thead>
+    <tbody>
+      <tr><td>录音太小声</td><td class="n">约 1/4 的录音峰值低于 −50 dB，最小的只有 −67 dB</td><td>不是没鸟，是台站麦克风增益太低，正常音量下听不见。比 −50 dB 还小的直接跳过：放大后全是数字噪音；其余的每段都把峰值拉到 −3 dB 再播放</td></tr>
+      <tr><td>BirdNET 误报</td><td>风声、虫鸣、车声、人声被当成鸟</td><td>板子上跑一个专门判断“有没有鸟叫”的小模型，用你自己标注的 BirdWeather 录音训练</td></tr>
+      <tr><td>同一段录音重复</td><td class="n">40 条检测里只有 35 段不同的录音</td><td>同一段录音常对应好几条检测（好几种鸟、好几个 3 秒窗口）。固件按网址合并，播过的不再重播</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>板子上每段录音怎么处理</h3>
+  <div class="svgbox">
+    <svg viewBox="0 0 960 250" role="img" aria-label="音频处理流程">
+      <g class="t-s">
+      <rect class="bx" x="10" y="20" width="170" height="78" rx="6"/><text x="22" y="44" class="t-b">1 下载 + 解码</text><text x="22" y="64">FLAC 边下边解</text><text x="22" y="82">48 kHz → 24 kHz</text>
+      <rect class="bx" x="200" y="20" width="170" height="78" rx="6"/><text x="212" y="44" class="t-b">2 音量检查</text><text x="212" y="64">峰值 &lt; −50 dB</text><text x="212" y="82">→ 跳过</text>
+      <rect class="bx mcu" x="390" y="20" width="190" height="78" rx="6"/><text x="402" y="44" class="t-b">3 AI 判断</text><text x="402" y="64">每 1 秒一块 → 有鸟概率</text><text x="402" y="82">最高分 &lt; 阈值 → 跳过</text>
+      <rect class="bx" x="600" y="20" width="170" height="78" rx="6"/><text x="612" y="44" class="t-b">4 剪辑</text><text x="612" y="64">只留有鸟的秒</text><text x="612" y="82">前后多留 0.5 s，淡入淡出</text>
+      <rect class="bx" x="790" y="20" width="160" height="78" rx="6"/><text x="802" y="44" class="t-b">5 音量 + 播放</text><text x="802" y="64">峰值拉到 −3 dB</text><text x="802" y="82">I²S → 功放</text>
+      <path class="sig" d="M180 59 H200 M370 59 H390 M580 59 H600 M770 59 H790"/>
+      <rect class="bx" x="390" y="140" width="430" height="92" rx="6"/>
+      <text x="402" y="164" class="t-b">小 CNN（6 433 个参数，25 KB）</text>
+      <text x="402" y="184">输入：1 秒 × 32 个梅尔频段（1–11 kHz，避开风声和车声的低频）</text>
+      <text x="402" y="202">每个频段先减去整段的底噪，所以和录音音量无关</text>
+      <text x="402" y="220">3 层卷积 → 全局最大值 → 2 层全连接 → 有鸟概率</text>
+      <path class="sig" d="M485 98 V140"/>
+      <text x="10" y="140" class="t-b">双缓冲</text>
+      <text x="10" y="160">播放这一段的同时准备下一段，</text><text x="10" y="178">中间只有 0.25 秒静音。</text>
+      <text x="10" y="206" class="t-b">还没训练模型时</text>
+      <text x="10" y="226">第 3 步改用 BirdNET 给的 3 秒窗口来剪。</text>
+      </g>
+    </svg>
+  </div>
+  <p class="note"><b>板子和电脑用的是同一份 C 代码。</b>解码、重采样、特征、CNN 都写在 <code>birddet.h</code> 里，训练脚本通过 ctypes 调用它，所以训练时看到的特征和板子上算出来的完全一样。训练脚本最后会用 C 版再算一遍，和 PyTorch 对比（实测最大差异 4×10⁻⁷）。</p>
+
+  <h3>训练（在电脑上做一次，约 1.5 小时，大部分时间是听）</h3>
+  <ol class="prose">
+    <li><b>下载录音</b>：<code>python3 fetch_clips.py</code>，默认随机 500 段（约 125 MB），每个台站最多 6 段，避免全是同一个地方。</li>
+    <li><b>标注</b>：<code>python3 label_server.py</code>，浏览器打开 <code>http://localhost:8765</code>。每段自动放大、画出频谱图，按 <kbd>J</kbd> 有鸟、<kbd>F</kbd> 没有、<kbd>K</kbd> 不确定。标 300 段（有鸟、没有各 80 段以上）就能训练第一版，一段 5–10 秒，约 40 分钟。</li>
+    <li><b>训练</b>：<code>python3 train.py</code>，约 15–20 分钟。按台站分 5 折交叉验证（同一个台站不会同时出现在训练和验证里），选出阈值，让放出来的片段里至少 90% 真有鸟；然后用全部数据训练、导出 <code>bird_model.h</code>。想更严格就加 <code>--precision 0.95</code>。</li>
+    <li><b>试听</b>：<code>python3 preview.py</code> 对每段录音跑一遍和板子完全相同的处理，把要播放的结果存成 wav。和你的标注不一致的片段列在 <code>data/review.csv</code>，可以回标注工具重听，改完再训练。</li>
+    <li><b>上传</b>：Arduino IDE 重新上传固件。串口监视器里每段录音一行：原长 → 剪完的长度、AI 分数、结果。</li>
+  </ol>
+  <p class="prose muted">不训练也能用：固件自带的 <code>bird_model.h</code> 是占位文件，这时跳过太小声的录音、按 BirdNET 窗口剪辑、统一音量，这三项照样生效。</p>
+
+  <h3>资源占用</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>项目</th><th>占用</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>PSRAM（共 2 MB）</td><td class="n">约 1.66 MB</td><td>两段音频缓冲各 720 KB（最长 15 秒 × 24 kHz）+ 特征 192 KB + 重采样 25 KB；FLAC 边下边解，不用存文件</td></tr>
+      <tr><td>内部 RAM</td><td class="n">约 65 KB</td><td>CNN 中间层和 FFT 缓冲</td></tr>
+      <tr><td>Flash</td><td class="n">模型 25 KB + 解码器约 60 KB</td><td>Feather V2 有 8 MB</td></tr>
+      <tr><td>每段处理时间</td><td class="n">估计 2–6 秒</td><td>下载 0.5–2 s，CNN 每秒音频约 0.2 s（估算，没有在实物上测）；在上一段播放时完成</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose muted">限制：模型只回答“有没有鸟叫”，不认物种；准确率取决于你的标注，第一版大约 300 段，以后可以随时多标再训练。如果剪完的片段都很短，段与段之间可能会有几秒静音（下一段还在准备）。</p>
+</div></section>
+
+<section class="sec" id="fw"><div class="wrap">
+  <h2>固件</h2>
+  <p class="prose">Arduino IDE 2 + ESP32 core 3.x，开发板选 <b>Adafruit Feather ESP32 V2</b>，Tools → PSRAM 选 <b>Enabled</b>。需要的库只有 <b>AccelStepper</b> 和 <b>ArduinoJson（v7）</b>；不再需要 ESP32-audioI2S（解码和播放都在固件里自己做）。</p>
+  <p class="note"><b>怎么下载：</b>和加工文件一样，每个文件名后面多了 <code>.txt</code>。点开 → 右键（或 Cmd+S）另存为 → 删掉末尾的 <code>.txt</code>。建一个总文件夹（比如 <code>dawn</code>），里面这样放：<code>dawn/firmware/dawn_turntable/</code> 放固件的 5 个文件，用 IDE 打开其中的 <code>dawn_turntable.ino</code>；<code>dawn/ai/</code> 放训练工具的 9 个文件（训练脚本会去 <code>../firmware/dawn_turntable/</code> 找共用的 C 代码，并把训练好的 <code>bird_model.h</code> 写回那里）。</p>
+  <div class="grid2">
+  <div class="tbl"><table>
+    <thead><tr><th>固件 · firmware/dawn_turntable/</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><a href="code_web/firmware/dawn_turntable.ino.txt" target="_blank" rel="noopener"><code>dawn_turntable.ino</code></a></td><td>主程序：地图盘、Wi-Fi、取录音、双缓冲播放（下面是全文）</td></tr>
+      <tr><td><a href="code_web/firmware/birddet.h.txt" target="_blank" rel="noopener"><code>birddet.h</code></a></td><td>重采样、梅尔频谱、CNN（和训练脚本共用）</td></tr>
+      <tr><td><a href="code_web/firmware/clipprep.h.txt" target="_blank" rel="noopener"><code>clipprep.h</code></a></td><td>跳过 / 剪辑 / 音量</td></tr>
+      <tr><td><a href="code_web/firmware/bird_model.h.txt" target="_blank" rel="noopener"><code>bird_model.h</code></a></td><td>模型权重；train.py 自动生成，没训练时是这个占位文件</td></tr>
+      <tr><td><a href="code_web/firmware/dr_flac.h.txt" target="_blank" rel="noopener"><code>dr_flac.h</code></a></td><td>FLAC 解码器（dr_libs，公有领域 / MIT-0，540 KB）</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>训练工具 · ai/</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><a href="code_web/ai/README.md.txt" target="_blank" rel="noopener"><code>README.md</code></a></td><td>说明和 5 条命令</td></tr>
+      <tr><td><a href="code_web/ai/requirements.txt.txt" target="_blank" rel="noopener"><code>requirements.txt</code></a></td><td>Python 依赖：numpy、torch</td></tr>
+      <tr><td><a href="code_web/ai/fetch_clips.py.txt" target="_blank" rel="noopener"><code>fetch_clips.py</code></a></td><td>下载 BirdWeather 录音</td></tr>
+      <tr><td><a href="code_web/ai/label_server.py.txt" target="_blank" rel="noopener"><code>label_server.py</code></a></td><td>标注工具的本地服务器</td></tr>
+      <tr><td><a href="code_web/ai/label.html.txt" target="_blank" rel="noopener"><code>label.html</code></a></td><td>标注工具页面</td></tr>
+      <tr><td><a href="code_web/ai/train.py.txt" target="_blank" rel="noopener"><code>train.py</code></a></td><td>训练 + 导出 bird_model.h</td></tr>
+      <tr><td><a href="code_web/ai/preview.py.txt" target="_blank" rel="noopener"><code>preview.py</code></a></td><td>试听板子会怎么处理</td></tr>
+      <tr><td><a href="code_web/ai/bd.py.txt" target="_blank" rel="noopener"><code>bd.py</code></a></td><td>调用板子上同一份 C 代码</td></tr>
+      <tr><td><a href="code_web/ai/birddet_host.c.txt" target="_blank" rel="noopener"><code>birddet_host.c</code></a></td><td>把 birddet.h 编译成电脑上的库</td></tr>
+    </tbody>
+  </table></div>
+  </div>
+  <p class="prose">只需要改 <code>SSID</code> / <code>PASS</code>。引脚直接用板子上印的名字（TX、RX、MISO、MOSI、A5、A1）。</p>
+<pre><code>/* 黎明鸟鸣唱片机 · v4 固件（30 cm 版）（Adafruit Feather ESP32 V2）
+ *
+ * 地图盘：28BYJ-48 + ULN2003，每秒算一次黎明经度，转到唱针底下。
+ * 声音：从 BirdWeather 取黎明经度带上的最新录音 → 板子上解码 FLAC → 降到 24 kHz
+ *      → AI 小模型判断有没有鸟叫 → 剪掉没鸟的部分、音量拉到正常 → I2S 播放。
+ *      下一段在当前这段播放时就准备好，中间不断。
+ *
+ * Arduino IDE 2 + ESP32 core 3.x；开发板选 Adafruit Feather ESP32 V2；Tools → PSRAM: Enabled。
+ * 库：AccelStepper、ArduinoJson（v7）。不再需要 ESP32-audioI2S。
+ * 这个文件夹里的 birddet.h / clipprep.h / bird_model.h / dr_flac.h 要和 .ino 放在一起。
+ */
+#include &lt;WiFi.h&gt;
+#include &lt;WiFiClientSecure.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;ArduinoJson.h&gt;
+#include &lt;AccelStepper.h&gt;
+#include &lt;ESP_I2S.h&gt;
+#include &lt;esp_heap_caps.h&gt;
+
+#define DR_FLAC_IMPLEMENTATION
+#define DR_FLAC_NO_STDIO
+#define DR_FLAC_NO_SIMD
+#define DR_FLAC_NO_CRC
+#include "dr_flac.h"
+#include "birddet.h"
+#include "clipprep.h"
+#include "bird_model.h"
+
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);     // TLS + 解码需要比默认 8 KB 多的栈
+
+const char* SSID = "你的 Wi-Fi";
+const char* PASS = "你的密码";
+
+#define PIN_ARM  A5    // 唱臂霍尔（GPIO4）
+#define PIN_HOME A1    // 零点霍尔（GPIO25）
+#define I2S_BCLK 33
+#define I2S_LRC  32
+#define I2S_DIN  27
+
+const float VOLUME      = 0.5;          // 0–1；处理后每段峰值都在 −3 dB，这里只管整体音量
+const float MAP_RATIO   = 120.0 / 10;   // 地图盘半径 / 驱动轮半径（Ø240 地图盘，Ø20 驱动轮）
+const float STEPS_28BYJ = 4076;         // 半步/圈
+const float STYLUS_DEG  = -10;          // 唱针所在角度：3 点钟为 0°，逆时针为正（校准用）
+const int   MAP_DIR     = -1;           // 地图转反了就改成 1
+const long  REV = lround(MAP_RATIO * STEPS_28BYJ);
+const int   MAX_SAMPLES = BD_SR * 15;   // 每段最长 15 秒（BirdWeather 大多是 3/9/15 秒）
+
+AccelStepper mapM(AccelStepper::HALF4WIRE, TX, MISO, RX, MOSI);   // IN1, IN3, IN2, IN4
+I2SClass i2s;
+
+/* ---------------- 小工具 ---------------- */
+bool readLow(int pin) {                  // 连读 3 次都是低电平才算（去抖）
+  for (int i = 0; i &lt; 3; i++) { if (digitalRead(pin) == HIGH) return false; delayMicroseconds(200); }
+  return true;
+}
+
+float dawnLongitude(time_t t) {          // 地方太阳时 06:00 所在的经度
+  struct tm g; gmtime_r(&amp;t, &amp;g);
+  float B = 2 * PI * (g.tm_yday + 1 - 81) / 364.0;
+  float eot = 9.87 * sin(2 * B) - 7.53 * cos(B) - 1.5 * sin(B);    // 均时差（分钟）
+  float lon = (6 - g.tm_hour - g.tm_min / 60.0 - g.tm_sec / 3600.0 - eot / 60) * 15;
+  while (lon &lt;= -180) lon += 360; while (lon &gt; 180) lon -= 360;
+  return lon;
+}
+
+/* ---------------- 地图盘 ---------------- */
+void homeMap() {                         // 开机找零点：一直转到磁铁经过霍尔（最多约 2 分钟）
+  mapM.enableOutputs();
+  mapM.setMaxSpeed(500); mapM.setAcceleration(400);
+  mapM.move(MAP_DIR * REV * 1.1);
+  while (!readLow(PIN_HOME) &amp;&amp; mapM.distanceToGo() != 0) mapM.run();
+  mapM.setCurrentPosition(0);
+  mapM.setMaxSpeed(300); mapM.setAcceleration(200);
+  mapM.disableOutputs();
+  Serial.println("home");
+}
+
+void updateMap() {                       // 地图盘角度 = 唱针角度 − 黎明经度；0 步 = 磁铁对准霍尔
+  float discDeg = fmod(STYLUS_DEG - dawnLongitude(time(nullptr)) + 720.0, 360.0);
+  long target = MAP_DIR * lround(discDeg / 360.0 * REV);
+  long cur = mapM.currentPosition();
+  while (target - cur &gt;  REV / 2) target -= REV;    // 走最近的方向
+  while (target - cur &lt; -REV / 2) target += REV;
+  mapM.moveTo(target);
+}
+
+bool motorOn = false, lastHome = true;
+uint32_t lastMapCalc = 0;
+void stopPlayback();
+extern volatile bool playing;
+void serviceMap() {                      // 主循环里经常调用；准备下一段音频时也会穿插调用
+  if (playing &amp;&amp; !readLow(PIN_ARM)) stopPlayback();                 // 唱臂一抬起就停，哪怕正在下载
+  bool home = readLow(PIN_HOME);
+  if (home &amp;&amp; !lastHome) { mapM.setCurrentPosition(0); lastMapCalc = 0; Serial.println("home"); }  // 每圈校零
+  lastHome = home;
+  if (millis() - lastMapCalc &gt; 1000) { updateMap(); lastMapCalc = millis(); }
+  if (mapM.distanceToGo() != 0) {        // 要走才给电机通电，走完就断电
+    if (!motorOn) { mapM.enableOutputs(); motorOn = true; }
+    mapM.run();
+  } else if (motorOn) { mapM.disableOutputs(); motorOn = false; }
+}
+
+/* ---------------- 播放列表 ---------------- */
+struct Item { String url, species; cp_win win[6]; int nw; };
+std::vector&lt;Item&gt; playlist;
+size_t nextItem = 0;
+uint32_t played[48]; int playedN = 0;    // 最近播过的录音（URL 的哈希），避免重复
+
+uint32_t hashStr(const String&amp; s) { uint32_t h = 2166136261u; for (size_t i = 0; i &lt; s.length(); i++) h = (h ^ (uint8_t)s[i]) * 16777619u; return h; }
+bool wasPlayed(uint32_t h) { for (int i = 0; i &lt; playedN &amp;&amp; i &lt; 48; i++) if (played[i] == h) return true; return false; }
+void markPlayed(uint32_t h) { played[playedN++ % 48] = h; }
+
+void queryBand(float lonW, float lonE, int minutes) {
+  char vars[200];
+  snprintf(vars, sizeof vars, "{\"ne\":{\"lat\":72,\"lon\":%.2f},\"sw\":{\"lat\":-60,\"lon\":%.2f},\"m\":%d}", lonE, lonW, minutes);
+  String body = String("{\"query\":\"query($ne:InputLocation,$sw:InputLocation,$m:Int){detections(first:40,"
+    "period:{count:$m,unit:\\\"minute\\\"},ne:$ne,sw:$sw,timeOfDayGte:430,timeOfDayLte:800,"
+    "validSoundscape:true,confidenceGte:0.7){nodes{species{commonName}soundscape{url startTime endTime}}}}\",\"variables\":") + vars + "}";
+  WiFiClientSecure client; client.setInsecure();                 // 正式版建议换成根证书
+  HTTPClient http; http.begin(client, "https://app.birdweather.com/graphql");
+  http.addHeader("Content-Type", "application/json");
+  http.setTimeout(10000);
+  if (http.POST(body) == 200) {
+    JsonDocument doc;
+    if (!deserializeJson(doc, http.getString())) {
+      for (JsonObject n : doc["data"]["detections"]["nodes"].as&lt;JsonArray&gt;()) {
+        String url = n["soundscape"]["url"] | "";
+        if (url.isEmpty()) continue;
+        cp_win w = { n["soundscape"]["startTime"] | 0.0f, n["soundscape"]["endTime"] | 0.0f };
+        Item* it = nullptr;                                       // 同一段录音常有好几条检测：合并
+        for (auto&amp; p : playlist) if (p.url == url) { it = &amp;p; break; }
+        if (!it) { playlist.push_back(Item{url, n["species"]["commonName"] | "", {}, 0}); it = &amp;playlist.back(); }
+        if (it-&gt;nw &lt; 6) it-&gt;win[it-&gt;nw++] = w;
+      }
+    }
+  }
+  http.end();
+}
+
+void fetchBirds() {
+  playlist.clear(); nextItem = 0;
+  float lon = dawnLongitude(time(nullptr));
+  for (int minutes : {15, 60}) {                                  // 15 分钟内没有就放宽到 60 分钟
+    float w = lon - 10, e = lon + 10;
+    if (w &lt; -180) { queryBand(w + 360, 180, minutes); queryBand(-180, e, minutes); }   // 跨 ±180°：拆两次
+    else if (e &gt; 180) { queryBand(w, 180, minutes); queryBand(-180, e - 360, minutes); }
+    else queryBand(w, e, minutes);
+    if (!playlist.empty()) break;
+  }
+  Serial.printf("playlist: %d\n", (int)playlist.size());
+}
+
+/* ---------------- 下载 + 解码（边下边解，不存 FLAC 文件） ---------------- */
+struct NetSrc { WiFiClient* s; int64_t pos, len; };
+
+static size_t netRead(void* u, void* out, size_t n) {
+  NetSrc* src = (NetSrc*)u; uint8_t* p = (uint8_t*)out; size_t got = 0; uint32_t t0 = millis();
+  while (got &lt; n &amp;&amp; (src-&gt;len &lt; 0 || src-&gt;pos &lt; src-&gt;len) &amp;&amp; millis() - t0 &lt; 8000) {
+    int a = src-&gt;s-&gt;available();
+    if (a &lt;= 0) { if (!src-&gt;s-&gt;connected()) break; delay(1); continue; }
+    int r = src-&gt;s-&gt;read(p + got, min((size_t)a, n - got));
+    if (r &gt; 0) { got += r; src-&gt;pos += r; t0 = millis(); }
+  }
+  return got;
+}
+static drflac_bool32 netSeek(void* u, int offset, drflac_seek_origin origin) {   // 只能往前跳（读掉丢弃）
+  NetSrc* src = (NetSrc*)u;
+  int64_t target = origin == DRFLAC_SEEK_CUR ? src-&gt;pos + offset : origin == DRFLAC_SEEK_SET ? offset : -1;
+  if (target &lt; src-&gt;pos) return DRFLAC_FALSE;
+  uint8_t junk[256];
+  while (src-&gt;pos &lt; target) { size_t k = netRead(u, junk, (size_t)min&lt;int64_t&gt;(sizeof junk, target - src-&gt;pos)); if (!k) return DRFLAC_FALSE; }
+  return DRFLAC_TRUE;
+}
+static drflac_bool32 netTell(void* u, drflac_int64* c) { *c = ((NetSrc*)u)-&gt;pos; return DRFLAC_TRUE; }
+
+static void* psMalloc(size_t sz, void*) { return heap_caps_malloc(sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+static void* psRealloc(void* p, size_t sz, void*) { return heap_caps_realloc(p, sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+static void psFree(void* p, void*) { heap_caps_free(p); }
+static const drflac_allocation_callbacks PS_ALLOC = { nullptr, psMalloc, psRealloc, psFree };
+
+bd_rs* rs;                                // 重采样器（放 PSRAM）
+float* feat; float* ftmp;                 // 特征缓冲
+
+int downloadDecode(const String&amp; url, int16_t* out, int maxout) {
+  WiFiClientSecure client; client.setInsecure();
+  HTTPClient http; http.begin(client, url); http.setTimeout(10000);
+  int code = http.GET();
+  if (code != 200) { http.end(); Serial.printf("GET %d\n", code); return -1; }
+  NetSrc src = { http.getStreamPtr(), 0, http.getSize() };
+  drflac* f = drflac_open(netRead, netSeek, netTell, &amp;src, &amp;PS_ALLOC);
+  if (!f) { http.end(); Serial.println("flac open fail"); return -1; }
+  bd_rs_init(rs, (int)f-&gt;sampleRate);
+  static int16_t frames[1024 * 2], mono[1024];
+  int ch = f-&gt;channels, no = 0;
+  while (no &lt; maxout) {
+    drflac_uint64 got = ch &lt;= 2 ? drflac_read_pcm_frames_s16(f, 1024, frames) : 0;
+    if (got == 0) break;
+    for (drflac_uint64 i = 0; i &lt; got; i++) mono[i] = ch == 2 ? (frames[2 * i] + frames[2 * i + 1]) / 2 : frames[i];
+    no += bd_rs_feed(rs, mono, (int)got, out + no, maxout - no);
+    serviceMap();                         // 下载解码要一两秒，顺便照看一下地图盘
+  }
+  if (no &lt; maxout) no += bd_rs_feed(rs, nullptr, 0, out + no, maxout - no);
+  drflac_close(f);
+  http.end();
+  return no;
+}
+
+/* ---------------- 双缓冲播放 ---------------- */
+struct Slot { int16_t* pcm; volatile int n; volatile bool ready; };
+Slot slot[2];
+int fillIdx = 0;                          // 主循环写这个
+volatile int playIdx = 0;                 // 播放任务读这个
+volatile bool playing = false, playerIdle = true;
+
+void playerTask(void*) {
+  static int16_t st[512 * 2];
+  for (;;) {
+    playerIdle = false;                   // 先标记“忙”，再检查（stopPlayback 靠这个等播放停下）
+    Slot&amp; s = slot[playIdx];
+    if (!playing || !s.ready) { playerIdle = true; vTaskDelay(pdMS_TO_TICKS(20)); continue; }
+    for (int pos = 0; pos &lt; s.n &amp;&amp; playing; pos += 512) {
+      int k = min(512, s.n - pos);
+      for (int i = 0; i &lt; k; i++) { int16_t v = (int16_t)(s.pcm[pos + i] * VOLUME); st[2 * i] = v; st[2 * i + 1] = v; }  // 左右声道一样
+      i2s.write((uint8_t*)st, k * 4);
+    }
+    memset(st, 0, sizeof st);
+    for (int i = 0; i &lt; 6; i++) i2s.write((uint8_t*)st, sizeof st);   // 段与段之间留约 0.25 秒静音
+    if (playing) { s.ready = false; playIdx ^= 1; }   // 被打断的话由 stopPlayback 统一清空
+  }
+}
+
+void prepareNext() {                      // 有空槽就准备下一段
+  Slot&amp; s = slot[fillIdx];
+  if (s.ready) return;
+  for (int tries = 0; tries &lt; (int)playlist.size(); tries++) {
+    if (playlist.empty()) return;
+    Item&amp; it = playlist[nextItem++ % playlist.size()];
+    uint32_t h = hashStr(it.url);
+    if (wasPlayed(h)) continue;
+    markPlayed(h);
+    int n = downloadDecode(it.url, s.pcm, MAX_SAMPLES);
+    if (n &lt;= 0 || !playing) return;
+    int nOut; float score;
+#if BIRD_MODEL_TRAINED
+    int r = cp_prepare(s.pcm, n, BIRD_W, BIRD_THR, BIRD_KEEP, it.win, it.nw, feat, ftmp, &amp;nOut, &amp;score);
+#else
+    int r = cp_prepare(s.pcm, n, nullptr, 0, 0, it.win, it.nw, feat, ftmp, &amp;nOut, &amp;score);
+#endif
+    Serial.printf("%-28s %4.1fs → %4.1fs  score %.2f  %s\n", it.species.c_str(), n / (float)BD_SR, nOut / (float)BD_SR, score, cp_reason[r]);
+    if (r == CP_OK &amp;&amp; playing) { s.n = nOut; __sync_synchronize(); s.ready = true; fillIdx ^= 1; return; }
+    if (!playing) return;
+  }
+  if (playedN &gt; 0 &amp;&amp; nextItem &gt;= playlist.size()) playedN = 0;    // 这一批都播过了：下次允许重播
+}
+
+void stopPlayback() {
+  playing = false;
+  while (!playerIdle) delay(5);
+  slot[0].ready = slot[1].ready = false; fillIdx = 0; playIdx = 0;
+}
+
+/* ---------------- setup / loop ---------------- */
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_ARM, INPUT_PULLUP); pinMode(PIN_HOME, INPUT_PULLUP);
+  pinMode(LED_BUILTIN, OUTPUT);
+
+  for (auto&amp; s : slot) s.pcm = (int16_t*)heap_caps_malloc(MAX_SAMPLES * 2, MALLOC_CAP_SPIRAM);
+  int maxT = bd_frames(MAX_SAMPLES);
+  feat = (float*)heap_caps_malloc(maxT * BD_NMEL * 4, MALLOC_CAP_SPIRAM);
+  ftmp = (float*)heap_caps_malloc(maxT * 4, MALLOC_CAP_SPIRAM);
+  rs   = (bd_rs*)heap_caps_malloc(sizeof(bd_rs), MALLOC_CAP_SPIRAM);
+  if (!slot[0].pcm || !slot[1].pcm || !feat || !ftmp || !rs) {
+    Serial.println("PSRAM 不够：Tools → PSRAM 要选 Enabled");
+    while (true) { digitalWrite(LED_BUILTIN, (millis() / 100) % 2); delay(10); }   // 快闪 = 内存错误
+  }
+  Serial.printf("PSRAM free %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+
+  WiFi.begin(SSID, PASS);
+  WiFi.setSleep(false);                  // Wi-Fi 不休眠：播放更稳，电流也够让充电宝不自动关机
+  while (WiFi.status() != WL_CONNECTED) delay(200);
+  Serial.println("WiFi ok");
+  configTime(0, 0, "pool.ntp.org");
+  while (time(nullptr) &lt; 1700000000) delay(200);
+  Serial.println("time ok");
+
+  i2s.setPins(I2S_BCLK, I2S_LRC, I2S_DIN);
+  if (!i2s.begin(I2S_MODE_STD, BD_SR, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) Serial.println("I2S fail");
+  xTaskCreatePinnedToCore(playerTask, "player", 4096, nullptr, 3, nullptr, 1);   // 和主循环同一个核，优先级更高
+
+  homeMap();
+  Serial.println(BIRD_MODEL_TRAINED ? "bird model: trained" : "bird model: none (BirdNET windows)");
+}
+
+uint32_t lastFetch = 0;
+void loop() {
+  digitalWrite(LED_BUILTIN, (millis() % 2000) &lt; 100);              // 心跳：每 2 秒闪一下
+  serviceMap();
+
+  if (readLow(PIN_ARM) &amp;&amp; !playing) { playing = true; lastFetch = 0; }   // 抬起时的停止在 serviceMap() 里
+  if (playing) {
+    if (lastFetch == 0 || millis() - lastFetch &gt; 60000) { fetchBirds(); lastFetch = millis(); }
+    prepareNext();
+  }
+}</code></pre>
+</div></section>
+
+<footer class="wrap">模型单位 mm。地图数据：Natural Earth 1:110m（world-atlas）。鸟鸣数据：BirdWeather / BirdNET。</footer>
+</div>
+
+<!-- ================= 安装指南页 ================= -->
+<div id="v-guide" hidden>
+  <div class="g-top"><div class="wrap">
+    <div class="g-row">
+      <a class="g-btn" href="#">← 方案</a>
+      <h1>安装指南</h1>
+      <div class="prog" aria-hidden="true"><div id="gBar"></div></div>
+      <span class="g-lbl" id="gLbl">0 / 0</span>
+      <button class="g-btn primary" id="gNext">跳到下一项</button>
+    </div>
+    <nav class="navbar" id="gNav" aria-label="阶段"></nav>
+  </div></div>
+  <div class="wrap g-body">
+    <div>
+      <div class="g-intro">
+        <p class="lede" style="margin-top:6px">从采购到第一次开机，共 12 个阶段。每个勾只做一件事，做完就勾上；进度保存在这个浏览器里，关掉页面再回来也还在。</p>
+        <ul class="muted">
+          <li>右边（手机上是顶部）的 3D 模型会跟着你滚动到的步骤变化，<b>橙色高亮</b>的是这一步新装上的零件。</li>
+          <li>焊接阶段把鼠标放在一项上，布局图里对应的那根线会亮起来。</li>
+          <li>先把电路在桌面上测试通过（第 3–5 阶段），再装进机器里，出问题时更好找。</li>
+          <li>整机只用一个充电宝（或手机充电头）供电，不需要电源适配器。</li>
+        </ul>
+        <button class="g-btn" id="gReset" style="margin-top:6px">清空所有勾选</button>
+        <span class="muted" id="gResetConfirm" hidden style="font-size:13px;margin-left:8px">再点一次确认清空</span>
+      </div>
+      <div id="guideSteps"></div>
+      <div class="card g-done"><h3>全部完成之后</h3><p>把唱臂放回托架就是静音，拔掉充电宝就是关机。每天地图盘会经过一次零点自动校正。想调音量，改固件里的 <code>VOLUME</code>（0–1）；想让筛选更严或更松，在 <code>ai/</code> 里多标一些录音，重新训练。</p></div>
+    </div>
+    <aside class="g-side">
+      <div id="guideViewerSlot"></div>
+      <p class="sidenote">拖动可以旋转模型，滚轮缩放。点步骤上的“在 3D 中看”可以回到这一步的视角。</p>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="content.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script src="fab.js?v=9"></script>
+<script>
+(function(){
+const D=window.Dawn, C=window.DawnContent;
+// 受力图
+document.querySelector('#tilt .figwrap').innerHTML=C.FIG.force;
+// 采购清单
+C.renderBOM(document.getElementById('bomList'));
+// 零件列表
+const plist=document.getElementById('plist');
+function renderList(){ plist.innerHTML=''; const cats={};
+  D.parts.forEach(p=>(cats[p.cat]=cats[p.cat]||[]).push(p));
+  ['唱片','传动','电机','电子','线缆','传感','唱臂','结构'].forEach(c=>{ if(!cats[c])return;
+    const h=document.createElement('div'); h.className='cat'; h.textContent=c; plist.appendChild(h);
+    cats[c].forEach(p=>{ const b=document.createElement('button'); b.innerHTML=`<span>${p.name}</span><small>${p.src}</small>`; b.className=D.st.sel===p?'sel':''; b.onclick=()=>{D.select(p); renderList();}; plist.appendChild(b); }); }); }
+renderList();
+// 控件
+const armBtn=document.getElementById('armBtn');
+armBtn.onclick=()=>{ const on=!D.st.on; D.setArm(on); armBtn.classList.toggle('on',on); armBtn.textContent=on?'唱臂在地图上方 · 播放中':'唱臂在托架上 · 静音'; };
+const tS=document.getElementById('tSlider'), ffBtn=document.getElementById('ffBtn');
+tS.oninput=()=>{ D.setTimeHour(+tS.value); ffBtn.classList.remove('on'); };
+ffBtn.onclick=()=>{ const on=!D.st.ff; D.fastForward(on); ffBtn.classList.toggle('on',on); };
+document.getElementById('nowBtn').onclick=()=>{ D.now(); ffBtn.classList.remove('on'); };
+window.addEventListener('dawn-tick',e=>{ if(D.st.live||D.st.ff) tS.value=e.detail.hour.toFixed(2); });
+document.getElementById('exp').oninput=e=>{ D.st.exp=+e.target.value; };
+document.getElementById('xray').onchange=e=>{ D.st.xray=e.target.checked; D.applyVis(); };
+document.getElementById('hidePlate').onchange=e=>{ D.st.hidePlate=e.target.checked; D.applyVis(); };
+document.getElementById('hideDiscs').onchange=e=>{ D.st.hideDiscs=e.target.checked; D.applyVis(); };
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>D.view(b.dataset.v));
+
+// 指南
+C.renderGuide(document.getElementById('guideSteps'), document.getElementById('gNav'));
+const viewer=document.getElementById('viewer'), stepcap=document.getElementById('stepcap'), hud=document.getElementById('hud'), hint=document.getElementById('hint');
+let curStep=-1;
+function focusStep(art,moveCam){
+  if(!art) return; const si=+art.dataset.si; if(si===curStep&&!moveCam) return; curStep=si;
+  document.querySelectorAll('.step.current').forEach(a=>a.classList.remove('current')); art.classList.add('current');
+  const s=C.STEPS[si]; D.setStep(+art.dataset.m, art.dataset.cam);
+  stepcap.innerHTML=`<b>第 ${si+1} 步</b> · ${s.t}`; }
+const io=new IntersectionObserver(es=>{ if(location.hash!=='#guide')return;
+  const vis=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top); if(vis[0]) focusStep(vis[0].target); },{rootMargin:'-35% 0px -55% 0px'});
+document.querySelectorAll('#guideSteps .step').forEach(a=>io.observe(a));
+document.getElementById('guideSteps').addEventListener('click',e=>{ const b=e.target.closest('.see'); if(b) focusStep(b.closest('.step'),true); });
+document.getElementById('gNav').addEventListener('click',e=>{ const a=e.target.closest('.nav-ph'); if(!a)return; e.preventDefault(); document.getElementById('ph-'+a.dataset.ph).scrollIntoView({behavior:'smooth'}); });
+document.getElementById('gNext').onclick=()=>{ const a=C.firstOpen(); if(a){ a.scrollIntoView({behavior:'smooth'}); focusStep(a,true); const box=a.querySelector('input:not(:checked)'); if(box) setTimeout(()=>box.focus({preventScroll:true}),400); } };
+const rst=document.getElementById('gReset'), rc=document.getElementById('gResetConfirm'); let armed=false;
+rst.onclick=()=>{ if(!armed){ armed=true; rc.hidden=false; setTimeout(()=>{armed=false; rc.hidden=true;},3000); return; } C.resetGuide(); armed=false; rc.hidden=true; };
+
+// 路由：#guide = 安装指南
+function route(){
+  const g=location.hash==='#guide';
+  document.getElementById('v-plan').hidden=g; document.getElementById('v-guide').hidden=!g;
+  (g?document.getElementById('guideViewerSlot'):document.getElementById('planViewerSlot')).appendChild(viewer);
+  stepcap.hidden=!g; hud.hidden=g; hint.hidden=g;
+  D.setMode(g?'guide':'explore');
+  if(g){ curStep=-1; const a=C.firstOpen()||document.querySelector('#guideSteps .step'); window.scrollTo(0,0); focusStep(document.querySelector('#guideSteps .step'),true); }
+  else { D.view('iso'); renderList(); if(location.hash&&location.hash!=='#'){ const t=document.querySelector(location.hash); if(t) setTimeout(()=>t.scrollIntoView(),50); } else window.scrollTo(0,0); }
+  setTimeout(D.resize,30);
+}
+window.addEventListener('hashchange',route); route();
+})();
+</script>

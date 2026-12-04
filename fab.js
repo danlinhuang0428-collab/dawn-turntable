@@ -1,0 +1,70 @@
+/* v4 加工文件：激光切割预览 + STL 小查看器 */
+{
+const LASER=[
+  {f:'plate_300x300_6.35mm',t:'底板 300 × 300',m:'1/4" (6.35 mm) 透明浇铸亚克力',n:'正面朝上切。只有切穿（红），不用雕刻。四角 R3 圆角。'},
+  {f:'map_disc_D240_3.175mm_MIRRORED',t:'地图盘 Ø240',m:'1/8" (3.175 mm) 透明浇铸亚克力',n:'文件已经水平镜像过：背面朝上直接雕，从正面透过亚克力看就是正的。陆地用面雕，经纬线和 UTC 字用线雕；180° 处的小圆圈是贴磁铁的位置。'},
+];
+const PRINT=[
+  ['01_rear_box','后盒',1,'120 × 120 × 39.6','前壁朝下打印；螺丝座下面自带斜撑；侧壁有 USB 线缺口；螺丝孔都是 #6 钣金螺丝的 Ø2.9 底孔；4 根立柱顶上是插 Uno 安装孔的 Ø2.8 定位销'],
+  ['02_rear_cover','后盖',1,'120 × 120 × 2','平放；中间有散热槽；3 个 Ø3.8 孔过 #6 螺丝'],
+  ['03_front_base','前盒底座',1,'84 × 84 × 8.5','平面朝下，3 根螺母柱朝上'],
+  ['04_front_cap','前盒罩（网罩）',1,'84 × 84 × 19.5','网孔面朝下；沉头孔在这一面（配 #6 沉头螺丝）。已经打印过的可以不重打，用钻头把 3 个孔扩到 3.5–4 mm'],
+  ['05_v_idler','V 槽托轮',2,'Ø20 × 8.2','大法兰朝下；打 2 个'],
+  ['06_drive_hub_28BYJ','驱动轮毂',1,'Ø16 × 15.9','轮毂朝下；双切边孔配 28BYJ-48 轴'],
+  ['07_bracket_28BYJ','电机摆臂支架',1,'48 × 32 × 3','平放；正反面都能用'],
+  ['08_tonearm_tower','唱臂塔座',1,'Ø36 × 20','底面朝下；底面有 M8 螺母槽，中间 Ø8.4 通孔'],
+  ['09_arm_hub','唱臂枢轴套',1,'Ø36 × 10','磁铁坑那面朝下；中孔 Ø11.2 套在轴套外面转'],
+  ['10_headshell','唱头 + 唱针',1,'18 × 12 × 22.9','已经倒过来摆好：唱头顶面贴床，圆锥唱针朝上；不需要支撑'],
+  ['11_counterweight','配重球',1,'Ø30（两端削平）','管孔那面朝下；上面的空腔放 M8 螺母'],
+  ['12_arm_rest','唱臂托架',1,'Ø16 × 27','底盘朝下；U 形槽朝上'],
+  ['13_arm_bushing','唱臂轴套（代替 608ZZ）',1,'Ø20 × 11.8','法兰朝下；外圆是转动面，太紧就用砂纸打磨'],
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LP='fabrication/laser/', WP='fabrication/web/';
+
+const lw=document.getElementById('fabLaser');
+lw.innerHTML=LASER.map(l=>`<div class="fab-card"><div class="pv" data-svg="${LP+l.f}.svg">加载预览…</div>
+  <h4>${l.t}</h4><p>${l.m}</p><p>${l.n}</p>
+  <div class="fab-dl"><a href="${WP+l.f}.dxf.txt" target="_blank" rel="noopener">DXF</a><a href="${LP+l.f}.svg" target="_blank" rel="noopener">SVG</a></div></div>`).join('');
+lw.querySelectorAll('.pv').forEach(el=>fetch(el.dataset.svg).then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+  const d=new DOMParser().parseFromString(t,'image/svg+xml').documentElement;
+  if(d.nodeName!=='svg') throw 0; d.removeAttribute('width'); d.removeAttribute('height'); el.textContent=''; el.appendChild(document.importNode(d,true));
+}).catch(()=>{el.textContent='预览加载失败';}));
+
+const tb=document.querySelector('#fabPrint tbody');
+tb.innerHTML=PRINT.map(([f,n,q,s,o])=>`<tr data-f="${f}"><td>${esc(n)}<small><a href="${WP+f}.stl.txt" target="_blank" rel="noopener">${f}.stl</a></small></td><td class="n">${q}</td><td class="n">${esc(s)}</td><td>${esc(o)}</td></tr>`).join('');
+
+let R,S,C,O,mesh,ready=false;
+function init(){
+  if(ready||!window.THREE||!THREE.STLLoader) return ready;
+  const box=document.getElementById('fabView');
+  R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); box.appendChild(R.domElement);
+  S=new THREE.Scene(); S.background=new THREE.Color(0x0e121b);
+  C=new THREE.PerspectiveCamera(30,1,1,5000);
+  S.add(new THREE.HemisphereLight(0xffffff,0x334055,.9)); const d=new THREE.DirectionalLight(0xffffff,.7); d.position.set(1,2,3); S.add(d);
+  const grid=new THREE.GridHelper(200,20,0x3a4560,0x232b3d); grid.rotation.x=Math.PI/2; S.add(grid);
+  O=new THREE.OrbitControls(C,R.domElement); O.enableDamping=true; O.addEventListener('change',draw);
+  new ResizeObserver(size).observe(box); size();
+  (function loop(){ requestAnimationFrame(loop); if(O.update()) draw(); })();
+  return ready=true;
+}
+function size(){ const b=document.getElementById('fabView'); const w=b.clientWidth,h=b.clientHeight; if(!w) return; R.setSize(w,h,false); C.aspect=w/h; C.updateProjectionMatrix(); draw(); }
+function draw(){ if(R) R.render(S,C); }
+function show(f){
+  if(!init()){ document.getElementById('fabCap').textContent='3D 查看器没加载成功，可以直接点文件名'; return; }
+  tb.querySelectorAll('tr').forEach(tr=>tr.classList.toggle('on',tr.dataset.f===f));
+  const row=PRINT.find(p=>p[0]===f); document.getElementById('fabCap').textContent=`${row[1]} · ${row[3]} mm · 加载中…`;
+  new THREE.STLLoader().load(WP+f+'.stl.txt',g=>{
+    if(mesh){ S.remove(mesh); mesh.geometry.dispose(); }
+    g.computeBoundingBox(); const bb=g.boundingBox, c=new THREE.Vector3(); bb.getCenter(c);
+    g.translate(-c.x,-c.y,-bb.min.z);
+    mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xe9a46c,roughness:.6,metalness:.05})); S.add(mesh);
+    const sz=bb.getSize(new THREE.Vector3()), r=Math.max(sz.x,sz.y,sz.z);
+    C.up.set(0,0,1); C.position.set(r*1.3,-r*1.6,r*1.2); O.target.set(0,0,sz.z/2); O.update(); draw();
+    document.getElementById('fabCap').textContent=`${row[1]} · ${row[3]} mm · 数量 ${row[2]} · 拖动旋转，滚轮缩放`;
+  },undefined,()=>{ document.getElementById('fabCap').textContent='文件加载失败'; });
+}
+tb.addEventListener('click',e=>{ const tr=e.target.closest('tr[data-f]'); if(tr && !e.target.closest('a')) show(tr.dataset.f); });
+const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); show(PRINT[0][0]); } });
+io.observe(document.getElementById('fabView'));
+}

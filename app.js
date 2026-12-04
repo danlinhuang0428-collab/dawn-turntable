@@ -1,0 +1,408 @@
+/* 黎明鸟鸣唱片机 v4（30 cm 版，只有地图盘）· 3D 模型（单位 mm）
+   坐标：底板局部坐标系，底板正面 z = 0，+z 朝前，+y 沿板面向上。整机绕 X 轴后仰约 45°。 */
+(function(){
+const T = THREE, PI = Math.PI, D2R = PI/180;
+
+/* ===== 尺寸 ===== */
+const PL  = {half:150, t:6.35};                       // 300×300，1/4" 亚克力
+const MAP = {R:120,   rIn:15, z0:4,  t:3.175};         // Ø240，1/8"
+const MAPC = MAP.z0+MAP.t/2;                           // 地图盘中面
+const FB = {R:42, z0:10, z1:32};                       // 前盒 Ø84
+const TOWER_H = 20;                                    // 唱臂塔座高度
+const RB = {R:60, z0:-48, z1:-PL.t};                   // 后盒 Ø120
+const ULN_C = [35.26,0];                               // ULN2003 板中心（粘在后盒前壁垫块上）
+const LEGS = [[-100,128],[100,128]];
+const MAG_R = 100;                                     // 地图盘磁铁 / 零点霍尔半径
+const LEG_DROP = 274;                                  // 腿从底板背面伸出的长度（到橡胶脚套底）
+const PIVOT = [124,84], TIP_ON = [100*Math.cos(-10*D2R),100*Math.sin(-10*D2R)];
+const ARM_L = Math.hypot(TIP_ON[0]-PIVOT[0], TIP_ON[1]-PIVOT[1]);
+const A_ON = Math.atan2(TIP_ON[1]-PIVOT[1], TIP_ON[0]-PIVOT[0]), A_OFF = A_ON+20*D2R;
+const STYLUS = Math.atan2(TIP_ON[1], TIP_ON[0]);
+const aM = 110*D2R, rM = MAP.R+10;                     // 地图盘驱动轮（28BYJ-48）
+const pol = (a,r)=>[r*Math.cos(a), r*Math.sin(a)];
+const ST = {plate:1, idler:2, motor:3, tower:4, rear:5, board:6, wire:7, map:8, front:10, arm:11, leg:12};
+const USB_A = 252.9*D2R;                               // USB 线出后盒的角度
+
+/* ===== 场景 ===== */
+const viewer = document.getElementById('viewer');
+const renderer = new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding = T.sRGBEncoding;
+viewer.appendChild(renderer.domElement);
+const scene = new T.Scene(); scene.background = new T.Color(0x0e121b);
+const camera = new T.PerspectiveCamera(32,1,1,6000);
+const controls = new T.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new T.HemisphereLight(0xdfe6ff,0x20242e,.75));
+const d1 = new T.DirectionalLight(0xffffff,.9); d1.position.set(300,700,700); scene.add(d1);
+const d2 = new T.DirectionalLight(0xffd6b0,.4); d2.position.set(-500,200,-600); scene.add(d2);
+const grid = new T.GridHelper(1600,32,0x2b3346,0x1c2230); scene.add(grid);
+
+/* ===== 材质 ===== */
+function M(k){
+  const S=o=>new T.MeshStandardMaterial(o);
+  switch(k){
+    case 'acrylic': return new T.MeshPhysicalMaterial({color:0xcfe3ee,transparent:true,opacity:.16,roughness:.05,clearcoat:1,side:T.DoubleSide,depthWrite:false});
+    case 'acrylicEdge': return S({color:0x9fd6e8,transparent:true,opacity:.55,roughness:.1});
+    case 'alu': return S({color:0xbfc4cc,metalness:.85,roughness:.32});
+    case 'steel': return S({color:0x9aa0a8,metalness:.9,roughness:.22});
+    case 'brass': return S({color:0xc9a24a,metalness:.85,roughness:.3});
+    case 'black': return S({color:0x1c1e23,roughness:.55,metalness:.25});
+    case 'rubber': return S({color:0x101010,roughness:.95});
+    case 'pla': return S({color:0xe9e5dd,roughness:.75});
+    case 'plaDark': return S({color:0x3a3f4b,roughness:.7});
+    case 'box': return S({color:0xf1eee8,roughness:.85,transparent:true,opacity:1});
+    case 'nylon': return S({color:0xf3efe2,roughness:.6});
+    case 'pcbBlack': return S({color:0x16181d,roughness:.6});
+    case 'pcbGreen': return S({color:0x1e6b3d,roughness:.6});
+    case 'pcbPurple': return S({color:0x4d2470,roughness:.6});
+    case 'proto': return S({color:0x2f7a4a,roughness:.6});
+    case 'chip': return S({color:0x0d0d0f,roughness:.4});
+    case 'shield': return S({color:0xd5d8dc,metalness:.9,roughness:.25});
+    case 'gold': return S({color:0xd4a64a,metalness:.9,roughness:.3});
+    case 'blueCap': return S({color:0x2f63c9,roughness:.5});
+    case 'termGreen': return S({color:0x2e9a5a,roughness:.5});
+    case 'white': return S({color:0xf5f5f5,roughness:.5});
+    case 'magnet': return S({color:0x8f949c,metalness:.9,roughness:.2});
+    case 'red': return S({color:0xb22a2a,roughness:.5});
+    case 'cap': return S({color:0x1d3b78,roughness:.4});
+    case 'resistor': return S({color:0xd8c39a,roughness:.6});
+  }
+}
+const W = c=>new T.MeshStandardMaterial({color:c,roughness:.6});
+const WC = {red:0xd2362f, black:0x26282c, orange:0xe58a1f, yellow:0xe6c229, green:0x2f9e55, blue:0x2f6fd0, white:0xeeeeee, purple:0x8a4fd0, pink:0xe07aa8, gray:0x8a8f99};
+
+/* ===== 几何工具（沿 Z 方向） ===== */
+function cylZ(r,z0,z1,m,x=0,y=0,seg=48,rTop){ const me=new T.Mesh(new T.CylinderGeometry(rTop??r,r,z1-z0,seg),m); me.rotation.x=PI/2; me.position.set(x,y,(z0+z1)/2); return me; }
+function ringShape(ro,ri){ const s=new T.Shape(); s.absarc(0,0,ro,0,PI*2,false); if(ri>0){const h=new T.Path(); h.absarc(0,0,ri,0,PI*2,true); s.holes.push(h);} return s; }
+function extZ(sh,z0,z1,m,x=0,y=0,seg=96){ const me=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:z1-z0,bevelEnabled:false,curveSegments:seg}),m); me.position.set(x,y,z0); return me; }
+function ringZ(ro,ri,z0,z1,m,x=0,y=0,seg=96){ return extZ(ringShape(ro,ri),z0,z1,m,x,y,seg); }
+function boxZ(w,h,z0,z1,m,x=0,y=0,rz=0){ const me=new T.Mesh(new T.BoxGeometry(w,h,z1-z0),m); me.position.set(x,y,(z0+z1)/2); me.rotation.z=rz; return me; }
+function hexZ(af,z0,z1,m,x=0,y=0){ const me=cylZ(af/Math.sqrt(3),z0,z1,m,x,y,6); me.rotation.y=PI/6; return me; }
+function tube(pts,r,m){ const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2])),false,'centripetal'); return new T.Mesh(new T.TubeGeometry(c,Math.max(40,pts.length*16),r,8,false),m); }
+function spring(p0,p1,coils,r,m){ const a=new T.Vector3(...p0), b=new T.Vector3(...p1), d=b.clone().sub(a), n=d.clone().normalize();
+  const e1=new T.Vector3(0,0,1), e2=new T.Vector3().crossVectors(n,e1).normalize(); const pts=[];
+  for(let i=0;i<=coils*16;i++){ const t=i/(coils*16), an=t*coils*2*PI; pts.push(a.clone().add(d.clone().multiplyScalar(t)).add(e1.clone().multiplyScalar(r*Math.cos(an))).add(e2.clone().multiplyScalar(r*Math.sin(an)))); }
+  return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),coils*24,.35,6,false),m); }
+
+/* ===== 零件登记 ===== */
+const parts=[];
+function part(parent,o,build){
+  const g=new T.Group(); g.userData={ex:o.ex||0}; build(g); parent.add(g);
+  const p=Object.assign({group:g},o); parts.push(p);
+  g.traverse(m=>{ if(m.isMesh){ m.userData.part=p; const ms=Array.isArray(m.material)?m.material:[m.material];
+    m.userData.o=ms.map(x=>({op:x.opacity,tr:x.transparent,dw:x.depthWrite})); }});
+  return g;
+}
+
+/* ===== 元件（标称尺寸） ===== */
+function feather(){ const g=new T.Group();                  // Adafruit ESP32 Feather V2，竖放，USB-C 朝 −y；z=0 为 PCB 底面，元件朝 −z
+  g.add(boxZ(23,51,-1.6,0,M('pcbBlack'))); g.add(boxZ(13.2,16.6,-4.6,-1.6,M('shield'),0,10));
+  g.add(boxZ(9,7.4,-4.8,-1.6,M('steel'),0,-22.3)); g.add(boxZ(6,4.5,-6.5,-1.6,M('white'),6.5,-20.5));   // USB-C、电池座
+  for(let i=0;i<16;i++) g.add(cylZ(.9,-1.65,0,M('gold'),-10.16,-19.05+i*2.54,12));   // 16P（RST…）：从底板正面看在左；两排相距 0.8" = 20.32
+  for(let i=4;i<16;i++) g.add(cylZ(.9,-1.65,0,M('gold'),10.16,-19.05+i*2.54,12));    // 12P（BAT…）
+  return g; }
+function max98357(){ const g=new T.Group();
+  g.add(boxZ(17.8,19.4,0,1.6,M('pcbBlack'))); g.add(boxZ(3,3,1.6,2.5,M('chip')));
+  g.add(boxZ(7.6,7,1.6,11.6,M('blueCap'),0,6.2)); g.add(boxZ(17.8,2.5,-8.5,0,M('black'),0,-8.3)); return g; }
+function uln2003(){ const g=new T.Group();
+  g.add(boxZ(35,32,0,1.6,M('pcbGreen'))); g.add(boxZ(19.3,6.35,1.6,4.9,M('chip'),-2,-3));
+  g.add(boxZ(12.5,5.75,1.6,8.6,M('white'),4,12));
+  for(let i=0;i<4;i++) g.add(cylZ(1.5,1.6,5.6,M('red'),-12+i*4,6,12));
+  g.add(boxZ(2.5,15.2,1.6,10,M('black'),-15.5,-3)); return g; }
+function byj48(){ const g=new T.Group();                     // 轴心在原点，机身中心在 (0,-8)
+  g.add(cylZ(14,-19,0,M('alu'),0,-8,48));
+  const ear=new T.Shape(); ear.moveTo(-21,-3.5); ear.lineTo(21,-3.5); ear.lineTo(21,3.5); ear.lineTo(-21,3.5); ear.closePath();
+  [-17.5,17.5].forEach(x=>{const h=new T.Path(); h.absarc(x,0,2.1,0,PI*2,true); ear.holes.push(h);});
+  g.add(extZ(ear,-.8,0,M('alu'),0,-8,24)); g.add(cylZ(4.5,0,1.5,M('alu'))); g.add(cylZ(2.5,1.5,11.5,M('steel'),0,0,16));
+  g.add(boxZ(17.5,4,-17,-2,M('blueCap'),0,-23.5)); return g; }
+function speaker(){ const g=new T.Group(); g.add(ringZ(20,17,-3,0,M('black'))); g.add(cylZ(8,-6,-1,M('black'),0,0,32,17)); g.add(cylZ(10,-12,-6,M('magnet'))); return g; }
+function hall(){ const g=new T.Group(); g.add(boxZ(4,3,0,1.5,M('chip'))); return g; }
+function bearing(od,id,w){ const g=new T.Group(), k=(od-id)/6; g.add(ringZ(od/2,od/2-k,0,w,M('steel'))); g.add(ringZ(id/2+k,id/2,0,w,M('steel'))); g.add(ringZ(od/2-k,id/2+k,w*.15,w*.85,M('black'))); return g; }
+function vIdler(zc){ const g=new T.Group(), z0=zc-4.79;         // 624ZZ + 打印 V 槽轮 Ø20×8.2，槽底 r8，槽心对准地图盘中面
+  const prof=[[6.475,0],[10,0],[10,1.09],[8,3.09],[8,6.49],[9.71,8.2],[4.6,8.2]].map(p=>new T.Vector2(p[0],p[1]));
+  const lg=new T.Mesh(new T.LatheGeometry(prof,48),M('pla')); lg.rotation.x=PI/2; lg.position.z=z0; g.add(lg);
+  const b=bearing(13,4,5); b.position.z=z0; g.add(b);
+  g.add(cylZ(2,-PL.t-6,z0+5,M('steel'),0,0,16)); g.add(cylZ(3.8,z0+5,z0+7.2,M('steel'),0,0,24));   // M4 圆头螺栓（头沉在轮里）
+  g.add(hexZ(7,-PL.t-5,-PL.t,M('steel')));
+  g.add(ringZ(4.5,2.1,0,z0,M('nylon'),0,0,24));
+  return g; }
+function driveWheel(zc){ const g=new T.Group();                 // 打印轮毂 + O 型圈（内径 14 × 线径 3）→ 外径 Ø20
+  g.add(cylZ(7.1,zc-2.2,zc+2.2,M('plaDark'),0,0,40));
+  const t=new T.Mesh(new T.TorusGeometry(8.5,1.5,12,48),M('rubber')); t.position.z=zc; g.add(t);
+  g.add(cylZ(4,-PL.t-1.5,zc-2.2,M('plaDark'),0,0,24));
+  [0,1,2,3].forEach(i=>g.add(boxZ(1.2,5,zc+2.2,zc+2.6,M('pla'),Math.cos(i*PI/2)*3.5,Math.sin(i*PI/2)*3.5,i*PI/2)));
+  return g; }
+function screwFB(x,y,zBack,r=2.75){ const g=new T.Group(); g.add(cylZ(r,0,2,M('steel'),x,y,20)); g.add(cylZ(r*.6,zBack-2,0,M('steel'),x,y,12)); g.add(hexZ(r*2,zBack-2.4,zBack,M('steel'),x,y)); return g; }
+
+/* ===== 贴图 ===== */
+const CITIES=[['北京',116.4,39.9],['东京',139.7,35.7],['悉尼',151.2,-33.9],['新德里',77.2,28.6],['迪拜',55.3,25.2],['莫斯科',37.6,55.8],['内罗毕',36.8,-1.3],['柏林',13.4,52.5],['拉各斯',3.4,6.5],['伦敦',-0.1,51.5],['圣保罗',-46.6,-23.5],['纽约',-74,40.7],['芝加哥',-87.6,41.9],['墨西哥城',-99.1,19.4],['洛杉矶',-118.2,34.1],['檀香山',-157.8,21.3],['奥克兰',174.8,-36.8],['曼谷',100.5,13.8],['开普敦',18.4,-33.9],['布宜诺斯艾利斯',-58.4,-34.6]];
+let LAND=null;
+function makeMapTexture(R,rIn){
+  const N=2048,c=N/2,s=c/R, cv=document.createElement('canvas'); cv.width=cv.height=N; const x=cv.getContext('2d');
+  const rad=la=>rIn+(75-Math.max(-60,Math.min(75,la)))/135*(R-rIn);
+  const proj=(lo,la)=>{const r=rad(la); return [c+r*Math.cos(lo*D2R)*s, c-r*Math.sin(lo*D2R)*s];};
+  x.fillStyle='rgba(205,222,236,0.10)'; x.beginPath(); x.arc(c,c,R*s,0,PI*2); x.fill();
+  x.save(); x.beginPath(); x.arc(c,c,R*s,0,PI*2); x.clip();
+  if(LAND){ x.fillStyle='rgba(240,246,252,0.55)'; x.strokeStyle='rgba(255,255,255,0.95)'; x.lineWidth=2.2;
+    LAND.features.forEach(f=>{ const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+      polys.forEach(poly=>{ const ring=poly[0], ml=ring.reduce((a,p)=>a+p[1],0)/ring.length; if(ml<-55) return;
+        x.beginPath(); poly.forEach(rg=>{ rg.forEach((p,i)=>{const [px,py]=proj(p[0],p[1]); i?x.lineTo(px,py):x.moveTo(px,py);}); x.closePath(); }); x.fill('evenodd'); x.stroke(); }); }); }
+  x.strokeStyle='rgba(255,255,255,0.28)'; x.lineWidth=1.4;
+  [-60,-23.44,0,23.44,60].forEach(la=>{ x.setLineDash(la===0?[]:[8,8]); x.beginPath(); x.arc(c,c,rad(la)*s,0,PI*2); x.stroke(); }); x.setLineDash([]);
+  for(let i=0;i<24;i++){ const lon=i*15-165, a=lon*D2R; x.strokeStyle='rgba(255,255,255,0.22)';
+    x.beginPath(); x.moveTo(c+rIn*Math.cos(a)*s,c-rIn*Math.sin(a)*s); x.lineTo(c+(R-9)*Math.cos(a)*s,c-(R-9)*Math.sin(a)*s); x.stroke();
+    const tz=Math.round(lon/15); x.save(); x.translate(c+(R-5)*Math.cos(a)*s,c-(R-5)*Math.sin(a)*s); x.rotate(-a+PI/2);
+    x.fillStyle='rgba(255,255,255,0.85)'; x.font='600 22px JetBrains Mono, monospace'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('UTC'+(tz>=0?'+':'')+tz,0,0); x.restore(); }
+  x.fillStyle='rgba(255,226,200,0.95)'; x.font='500 18px Noto Sans SC, sans-serif';
+  CITIES.forEach(([n,lo,la])=>{const [px,py]=proj(lo,la); x.beginPath(); x.arc(px,py,3.5,0,PI*2); x.fill(); x.fillText(n,px+6,py+6);});
+  const [mx,my]=[c-MAG_R*s,c]; x.strokeStyle='rgba(255,200,160,0.9)'; x.lineWidth=2; x.beginPath(); x.arc(mx,my,3.5*s,0,PI*2); x.stroke();   // 磁铁位置标记
+  x.restore(); x.strokeStyle='rgba(255,255,255,0.6)'; x.lineWidth=3; x.beginPath(); x.arc(c,c,R*s-1.5,0,PI*2); x.stroke();
+  const tex=new T.CanvasTexture(cv); tex.encoding=T.sRGBEncoding; tex.anisotropy=8; tex.repeat.set(1/(2*R),1/(2*R)); tex.offset.set(.5,.5); return tex; }
+function makeGrille(){ const N=512,c=N/2, cv=document.createElement('canvas'); cv.width=cv.height=N; const x=cv.getContext('2d');
+  x.fillStyle='#f1eee8'; x.fillRect(0,0,N,N); x.fillStyle='#3a3f4b';
+  for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){ if(Math.hypot(i*11,j*11)<100){ x.beginPath(); x.arc(c+i*11,c+j*11,3.2,0,PI*2); x.fill(); } }
+  x.fillStyle='#8a8f9a'; x.font='600 24px JetBrains Mono, monospace'; x.textAlign='center'; x.fillText('DAWN',c,c+150);
+  const tex=new T.CanvasTexture(cv); tex.encoding=T.sRGBEncoding; return tex; }
+
+/* ===== 整机 ===== */
+const dev=new T.Group(); scene.add(dev);
+const mapRotor=new T.Group(), arm=new T.Group();
+dev.add(mapRotor); arm.position.set(PIVOT[0],PIVOT[1],0); dev.add(arm);
+
+// 1 底板
+part(dev,{name:'底板',cat:'结构',src:'激光切割',spec:'1/4" (6.35 mm) 透明浇铸亚克力 300 × 300，所有孔和长圆孔一次激光切出',step:ST.plate,plate:true},g=>{
+  g.add(new T.Mesh(new T.BoxGeometry(2*PL.half,2*PL.half,PL.t),M('acrylic')).translateZ(-PL.t/2));
+  const ln=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(2*PL.half,2*PL.half,PL.t)),new T.LineBasicMaterial({color:0x9fd6e8,transparent:true,opacity:.7})); ln.position.z=-PL.t/2; g.add(ln); });
+part(dev,{name:'底边防撞粒 ×4',cat:'结构',src:'已有',spec:'Palmore 透明硅胶防撞粒 Ø8 × 3，4 颗贴在底板下沿的端面上（x = ±120、±40）；着地、防滑、防磕',step:ST.plate,plate:true},g=>{
+  [-120,-40,40,120].forEach(x=>{ const b=new T.Mesh(new T.SphereGeometry(4,16,10,0,2*PI,0,PI/2),M('nylon')); b.rotation.x=PI; b.position.set(x,-PL.half,-PL.t/2); g.add(b); }); });
+
+// 2 V 槽托轮
+[[200,MAP.R+8,MAPC,'左'],[340,MAP.R+8,MAPC,'右']].forEach(([a,r,zc,n])=>{
+  part(dev,{name:'V 槽托轮 · '+n,cat:'传动',src:'打印 + 购买',spec:`打印 V 槽轮 Ø20×8.2 内压 624ZZ（4×13×5）；M4×25 盘头螺丝从正面穿（头沉在轮里）→ 1 片 M4 尼龙垫圈 → 底板 → 背面弹簧垫圈 + M4 螺母；位于 ${a}°、R${r.toFixed(1)}`,step:ST.idler,ex:1.5},g=>{
+    const v=vIdler(zc); const [x,y]=pol(a*D2R,r); v.position.set(x,y,0); g.add(v); }); });
+
+// 3 电机摆臂 + 电机 + 驱动轮 + 弹簧（只有地图盘一组）
+function motorStation(o){ // o:{a,r,zc,ps}
+  const [wx,wy]=pol(o.a,o.r), t=[-Math.sin(o.a),Math.cos(o.a)], u=[Math.cos(o.a),Math.sin(o.a)];
+  const P=[wx+o.ps*18*t[0], wy+o.ps*18*t[1]], F=[wx-o.ps*18*t[0], wy-o.ps*18*t[1]], A=[F[0]-14*u[0],F[1]-14*u[1]];
+  const zb0=-PL.t-3, zb1=-PL.t;
+  part(dev,{name:'电机摆臂支架',cat:'传动',src:'打印',spec:'打印（PLA 或 PETG） 48 × 32 × 3；一端 M3×16 枢轴螺丝（略松，能摆），另一端挂拉簧，把驱动轮压向地图盘边缘',step:ST.motor,ex:-1},g=>{
+    g.add(boxZ(48,32,zb0,zb1,M('plaDark'),wx+4*u[0],wy+4*u[1],o.a+PI/2));
+    g.add(screwFB(P[0],P[1],zb0)); g.add(screwFB(A[0],A[1],-PL.t)); });
+  part(dev,{name:'拉簧',cat:'传动',src:'购买',spec:'小号拉簧（线径 0.5，外径 5，长 15–20），一头挂摆臂，一头挂锚点螺丝',step:ST.motor,ex:-1},g=>{
+    g.add(spring([F[0],F[1],zb0-1.5],[A[0],A[1],-PL.t-3],7,2.2,M('steel'))); });
+  part(dev,{name:'28BYJ-48 步进电机',cat:'电机',src:'购买',spec:'5 V 版，机身 Ø28 × 19，耳孔距 35，轴 Ø5 双切边；2 颗 M3×8 + 螺母固定在摆臂上；驱动地图盘，24 小时一圈',step:ST.motor,ex:-1.6},g=>{
+    const n=new T.Group(); n.position.set(wx,wy,zb0); n.rotation.z=o.a+PI/2; n.add(byj48()); g.add(n); });
+  let wheel;
+  part(dev,{name:'地图盘驱动轮',cat:'传动',src:'打印 + 购买',spec:'打印轮毂（长轴套 Ø8 穿过底板长圆孔，双切边孔压在电机轴上）+ O 型圈 内径 14 × 线径 3 → 外径 Ø20',step:ST.motor,ex:1},g=>{
+    wheel=driveWheel(o.zc); wheel.position.set(wx,wy,0); g.add(wheel); });
+  return {wheel, W:[wx,wy], F, A, u};
+}
+const stM=motorStation({a:aM,r:rM,zc:MAPC,ps:1});
+
+// 4 唱臂塔座 + 霍尔
+const hallArmPos=[PIVOT[0]+13.5*Math.cos(A_ON), PIVOT[1]+13.5*Math.sin(A_ON)];
+part(dev,{name:'唱臂塔座',cat:'唱臂',src:'打印 + 购买',spec:'打印（PLA 或 PETG） Ø36 × 20 实心柱，不用轴承：中间 Ø8.4 螺栓孔，底面六角槽卡一颗 M8 螺母；M8-40 法兰螺栓从上往下穿过轴套和塔座拧进这颗螺母，末端伸进底板 Ø9 孔；顶面霍尔小槽 + Ø3 线孔直通底板 Ø4 孔；3 颗 #6×1/2" 盘头钣金螺丝从底板背面拧进来',step:ST.tower,ex:2.5},g=>{
+  g.add(cylZ(18,0,TOWER_H,M('pla'),PIVOT[0],PIVOT[1],48));
+  g.add(hexZ(13,0,6.5,M('steel'),PIVOT[0],PIVOT[1])); });
+part(dev,{name:'唱臂霍尔（开关）',cat:'传感',src:'购买',spec:'A3144（TO-92S 4 × 3 × 1.5），印字面朝上嵌在塔座顶部小槽里；唱臂放到地图盘上方时，臂底的磁铁正好转到它上方 → A5 读到低电平 = 播放',step:ST.tower,ex:2.5},g=>{
+  const h=hall(); h.position.set(hallArmPos[0],hallArmPos[1],TOWER_H-1.6); g.add(h); });
+part(dev,{name:'地图盘零点霍尔',cat:'传感',src:'购买',spec:'A3144，塞进底板 180° 处 4.3 × 3.2 方孔，印字面朝前、与正面齐平，背面点胶；地图盘背面磁铁每天经过一次 → A1 校零',step:ST.tower,ex:1},g=>{
+  const h=hall(); h.position.set(-MAG_R,0,-1.5); g.add(h); });
+
+// 5 后盒 + 中心螺纹管
+part(dev,{name:'中心螺纹管 + 螺母 A、B',cat:'结构',src:'购买',spec:'从腿用的 1/8 IP 灯管上切 29 mm（外径 10.3，内径约 7）；螺母 A 在底板正面、螺母 B 在后盒里，把底板和后盒夹紧；扬声器线从管内穿过',step:ST.rear,ex:0},g=>{
+  g.add(ringZ(5.15,3.6,-12.8,16.2,M('brass'),0,0,32)); g.add(hexZ(14.3,0,3.2,M('brass'))); g.add(hexZ(14.3,-PL.t-3-3.2,-PL.t-3,M('brass'))); });
+part(dev,{name:'后盒',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø120 × 40（壁厚 2，前壁 3）；前壁贴住底板背面，靠螺母 B + 3 颗 #6×1/2" 钣金自攻螺丝防转（和底板 R40 的 3 个孔对齐，中心连接不变）；前壁内有 4 根洞洞板定位销（对准 Uno 安装孔）和 1 块 ULN2003 垫块；前壁开 3 个走线缺口，侧壁朝下开 USB 线缺口',step:ST.rear,ex:-1.2,box:true},g=>{
+  const m=M('box'); g.add(ringZ(RB.R,6,-PL.t-3,-PL.t,m));
+  const sh=new T.Shape(), a0=USB_A+4/RB.R, a1=USB_A-4/RB.R+2*PI;            // 侧壁留出 USB 缺口（宽约 7）
+  sh.absarc(0,0,RB.R,a0,a1,false); sh.absarc(0,0,RB.R-2,a1,a0,true);
+  g.add(extZ(sh,-46,-29,m)); g.add(ringZ(RB.R,RB.R-2,-29,-PL.t-3,m));
+  [90,210,330].forEach(a=>{const [x,y]=pol(a*D2R,40); g.add(cylZ(2.75,0,2,M('steel'),x,y,16)); g.add(cylZ(4,-PL.t-9,-PL.t-3,m,x,y,16));});
+  g.add(boxZ(24,18,-18,-PL.t-3,m,ULN_C[0],ULN_C[1])); });                   // ULN2003 垫块
+part(dev,{name:'后盖',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø120 × 2，3 颗 #6×3/8" 盘头钣金螺丝拧进后盒边沿的螺丝座；随时可以打开检修电路',step:ST.wire,ex:-3,box:true},g=>{
+  g.add(cylZ(RB.R,-48,-46,M('box'),0,0,96)); });
+
+// 6 电路（Arduino Uno 原型扩展板竖放，元件面朝后盖；洞洞板坐标 px,py → 底板坐标 (BC.x − px, py)）
+const BC=[-16.34,0], ZB=-20, ZH=ZB-1.6-8.5;   // 洞洞板正面 z、排母顶面 z
+const P2=(px,py)=>[BC[0]-px,py];
+const FX=1.27, FY=7.62;                        // Feather 中心；16P 列 px = FX+10.16 = 11.43，12P 列 px = FX−10.16 = −8.89
+const PB=(px,py,z)=>[BC[0]-px,py,z];
+const TERM=py=>PB(23.5,py,ZB-1.6-5);           // 霍尔端子入线口（开口朝 +px）
+function flip(o,x,y,z,rz=0){ const g=new T.Group(); g.position.set(x,y,z); g.rotation.x=PI; const i=new T.Group(); i.rotation.z=rz; i.add(o); g.add(i); return g; }
+part(dev,{name:'洞洞板（焊好的主板）',cat:'电子',src:'购买 + 焊接',spec:'Arduino Uno 原型扩展板（ELECTRONICS SALON，约 53 × 69，20 × 26 孔）竖放，印字面（元件面）朝后盖、带字的凸出一端朝下；4 个 Uno 安装孔套在后盒前壁上打印的 4 根定位销上，销头点热熔胶固定；排母插 Feather 和功放（功放转 90°，一半伸出板边），2 个 3P 端子接霍尔，4P + 2P 排针接 ULN2003；没有电阻、电容、二极管',step:ST.board,ex:-2},g=>{
+  const ol=[[-24.13,31.75],[29.21,31.75],[29.21,-32.84],[25.15,-32.84],[25.15,-35.5],[23.8,-36.83],[-7.0,-36.83],[-8.38,-35.5],[-8.38,-32.84],[-24.13,-32.84]];   // Uno 外形（元件面板坐标）
+  const sh=new T.Shape(); ol.forEach(([px,py],i)=>{const [x,y]=P2(px,py); i?sh.lineTo(x,y):sh.moveTo(x,y);});
+  g.add(extZ(sh,ZB-1.6,ZB,M('proto')));
+  [[-21.59,16.51],[26.67,17.78],[-6.35,-34.29],[21.59,-34.29]].forEach(([px,py])=>{ g.add(cylZ(3.5,ZB,-PL.t-3,M('box'),...P2(px,py),16)); g.add(cylZ(1.4,ZB-2.4,ZB,M('box'),...P2(px,py),12)); });   // 立柱 + 定位销
+  g.add(boxZ(2.5,30.5,ZH,ZB-1.6,M('black'),P2(-8.89,0)[0],12.7));          // Feather 12P 排母（BAT −1.27 … SDA 26.67）
+  g.add(boxZ(2.5,40.6,ZH,ZB-1.6,M('black'),P2(11.43,0)[0],7.62));          // Feather 16P 排母（RST −11.43 … 37 26.67）
+  g.add(boxZ(2.5,17.8,ZH,ZB-1.6,M('black'),P2(-13.97,0)[0],8.89));         // 功放 7P 排母（竖放）
+  g.add(boxZ(2.5,10.2,ZB-1.6-8.5,ZB-1.6,M('black'),P2(16.51,0)[0],20.32)); // ULN 4P 排针（竖放）
+  g.add(boxZ(5.1,2.5,ZB-1.6-8.5,ZB-1.6,M('black'),P2(20.32,0)[0],-19.05)); // ULN 2P 排针
+  [8.89,-1.27].forEach(y=>g.add(boxZ(6.5,7.6,ZB-1.6-10,ZB-1.6,M('termGreen'),P2(21.6,0)[0],y)));   // 霍尔端子 3P × 2（2.54 间距）
+  g.add(boxZ(33.0,.8,ZB-2.4,ZB-1.6,M('red'),P2(2.54,0)[0],-24.13));        // 5V 总线 px −13.97 … 19.05
+  g.add(boxZ(38.1,.8,ZB-2.4,ZB-1.6,M('black'),P2(2.54,0)[0],-26.67)); });  // GND 总线 px −16.51 … 21.59
+const E=(name,spec,obj,src='购买')=>part(dev,{name,cat:'电子',src,spec,step:ST.board,ex:-2.6},g=>g.add(obj));
+E('Adafruit ESP32 Feather V2（主控）','52 × 23 mm，ESP32 双核 240 MHz + 8 MB Flash + 2 MB PSRAM + Wi-Fi；插在洞洞板排母上（两排相距 0.8″ = 20.32 mm），USB-C 朝下，充电宝 / 电脑的线直接插这里',(()=>{const g=new T.Group(); const f=feather(); f.position.set(...P2(FX,FY),ZH); g.add(f); return g;})(),'已有');
+E('MAX98357A 功放','19.4 × 17.8，I²S 3 W D 类功放；转 90° 插在竖放的 7P 排母上，板体朝底板 +x 方向伸出洞洞板边约 7 mm（悬空没关系），喇叭端子在最外侧',flip(max98357(),P2(-13.97,0)[0]+8.3,8.89,ZH,-PI/2));
+E('ULN2003 驱动板','35 × 32，28BYJ-48 套装自带；用 2 mm 泡棉胶（或两层 1 mm）粘在后盒前壁的打印垫块上，在洞洞板右边（从正面看）；白色插座接电机，6 根 20 cm 杜邦线接洞洞板',flip(uln2003(),ULN_C[0],ULN_C[1],ZB,PI/2));
+
+// 7 走线
+function wires(name,spec,list){ part(dev,{name,cat:'线缆',src:'购买',spec,step:ST.wire,ex:-2.3},g=>{ list.forEach(([pts,c,r])=>g.add(tube(pts,r||.75,W(c)))); }); }
+const off=(pts,dx,dy)=>pts.map(p=>[p[0]+dx,p[1]+dy,p[2]]);
+{ const [wx,wy]=stM.W; const u=stM.u; const s=[wx+u[0]*28,wy+u[1]*28,-PL.t-14];
+  wires('线 · 28BYJ-48 → ULN2003（5 根）','电机自带 5 线 XH 插头，从后盒 90° 缺口进，直接插 ULN2003 板上的白色插座',
+    [0,1,2,3,4].map(i=>[off([s,[-20,92,-PL.t-3],[0,57,-8],[14,40,-24],[22,12,-28],[ULN_C[0]-12,ULN_C[1]-4,ZB-8]],(i-2)*1.4,0),[WC.blue,WC.pink,WC.yellow,WC.orange,WC.red][i]])); }
+{ const ux=k=>ULN_C[0]+3-6.35+k*2.54, uy=ULN_C[1]+15.5, uz=ZB-11;
+  wires('杜邦线 · ULN2003 ↔ 洞洞板（6 根 20 cm）','母对母杜邦线 20 cm：IN1–IN4 插 4P 排针，+ − 插 2P 排针',
+    [24.13,21.59,19.05,16.51].map((py,i)=>[[[ux(i),uy,uz],[ux(i),32,-40],[-10,32+i,-43],PB(16.51,py,ZH-4)],[WC.orange,WC.yellow,WC.green,WC.blue][i]]).concat(
+    [19.05,21.59].map((px,i)=>[[[ux(4+i),uy,uz],[ux(4+i)+4,-10,-38],[20,-30,-42],[-20,-32,-43],PB(px,-19.05,ZH-4)],[WC.red,WC.black][i]]))); }
+wires('线 · 唱臂霍尔（3 根）','26 AWG 三芯，从塔座中孔穿到底板背面，理线扣固定，从后盒 45° 缺口进盒，绕到洞洞板左边（从正面看），拧进“唱臂”3P 端子：OUT / VCC / GND',
+  [0,1,2].map(i=>[[[PIVOT[0],PIVOT[1],-PL.t-1],[96,64,-PL.t-3],[40,40,-8],[14,44,-26],[-24,44,-36],[-49,20,-30],[-48,[11.43,8.89,6.35][i],ZB-6],TERM([11.43,8.89,6.35][i])],[WC.yellow,WC.red,WC.black][i]]));
+wires('线 · 零点霍尔（3 根）','26 AWG 三芯，沿底板背面走到后盒 180° 缺口，拧进“零点”3P 端子：OUT / VCC / GND',
+  [0,1,2].map(i=>[[[-MAG_R,0,-PL.t-1],[-80,0,-PL.t-3],[-57,0,-8],[-50,[1.27,-1.27,-3.81][i],-20],[-47,[1.27,-1.27,-3.81][i],ZB-6],TERM([1.27,-1.27,-3.81][i])],[WC.white,WC.red,WC.black][i]]));
+{ const tx=P2(-13.97,0)[0]+8.3+6.2;
+  wires('线 · 扬声器（穿过螺纹管）','22 AWG 红黑两根，各 20 cm：从前盒里的扬声器出发，穿过螺纹管内孔，从洞洞板和后盒前壁之间绕过洞洞板右边缘（从正面看），拧进功放自带的端子',
+    [0,1].map(i=>[[[7,(i-.5)*4,20],[2,(i-.5)*2,17],[(i-.5)*2,0,0],[(i-.5)*2,0,-13],[8,4+(i-.5)*2,-15],[13,8,-22],[17,8.89+(i-.5)*3.5,-34],[tx+3,8.89+(i-.5)*3.5,ZH-7],[tx,8.89+(i-.5)*3.5,ZH-7]],[WC.red,WC.black][i]])); }
+{ const ex=pol(USB_A,RB.R+2); const [ux,uy]=P2(FX,FY-25.5);
+  wires('USB-C 线 → 充电宝','1–1.5 m USB-C 线（充电宝是 USB-A 口就用 A→C，是 C 口就用 C→C）。插进 Feather，从后盒朝下的缺口穿出，垂到桌面接充电宝',
+    [[[[ux,uy+2,ZH-5],[ux,uy-12,ZH-5],[ex[0],ex[1]+8,ZH-5],[ex[0],ex[1],ZH-5],[ex[0],ex[1]-25,ZH-20],[ex[0],ex[1]-60,ZH-60]],WC.gray,1.8]]); }
+
+// 8 地图盘
+const mapTex0=makeMapTexture(MAP.R,FB.R+4);
+part(mapRotor,{name:'地图盘',cat:'唱片',src:'激光切割 + 雕刻',spec:'1/8" 透明浇铸亚克力 Ø240，中孔 Ø30；背面镜像雕刻环形世界地图（从正面透过亚克力看）；背面 180° 经线 R100 处用 AB 胶贴 Ø6×2 磁铁；24 小时转一圈',step:ST.map,ex:1,disc:true,mapTex:true},g=>{
+  const fm=new T.MeshStandardMaterial({map:mapTex0,transparent:true,roughness:.5,depthWrite:false,side:T.DoubleSide});
+  const m=ringZ(MAP.R,MAP.rIn,MAP.z0,MAP.z0+MAP.t,[fm,M('acrylicEdge')],0,0,160); m.renderOrder=2; g.add(m);
+  g.add(cylZ(3,MAP.z0-2,MAP.z0,M('magnet'),-MAG_R,0,20)); });
+// 10 前盒
+part(dev,{name:'螺母 C、D + 前盒底座',cat:'结构',src:'购买 + 打印',spec:'螺母 C 拧在地图盘中孔里（不碰地图盘），前盒底座（PETG Ø84 × 2.5，朝前 3 根螺丝柱（#6 自攻底孔））套上，螺母 D 锁紧；底座离地图盘 2.8 mm',step:ST.front,ex:3,box:true},g=>{
+  g.add(hexZ(14.3,FB.z0-3.2,FB.z0,M('brass'))); g.add(ringZ(FB.R,5.4,FB.z0,FB.z0+2.5,M('box'))); g.add(hexZ(14.3,FB.z0+2.5,FB.z0+5.7,M('brass'))); });
+part(dev,{name:'前盒罩（扬声器网罩）',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø84 × 19.5，前面打网孔，内有扬声器定位圈；扬声器放进定位圈点热熔胶，3 颗 #6×3/4" 沉头钣金螺丝从正面穿过网罩，拧进底座的螺丝柱',step:ST.front,ex:4.5,box:true},g=>{
+  const bm=M('box'); g.add(ringZ(FB.R,FB.R-2,FB.z0+2.5,FB.z1-2,bm));
+  g.add(cylZ(FB.R,FB.z1-2,FB.z1,[bm,new T.MeshStandardMaterial({map:makeGrille(),roughness:.85,transparent:true}),bm],0,0,96)); });
+part(dev,{name:'扬声器',cat:'电子',src:'购买',spec:'Ø40 × 12，4 Ω 3 W；朝前卡在网罩后面，两根线穿螺纹管去后盒',step:ST.front,ex:3.8},g=>{
+  const s=speaker(); s.position.z=FB.z1-2; g.add(s); });
+
+// 11 唱臂
+part(arm,{name:'唱臂',cat:'唱臂',src:'打印 + 购买',spec:`唱臂只在板面内转动，不上下抬。臂管：碳纤维管 Ø6/Ø4 切成两段：前段 97 mm（枢轴套 → 唱头），后段 36.5 mm（枢轴套 → 配重球），AB 胶固定；枢轴套 Ø36 × 10（内孔 Ø11.2），套在打印轴套外面转，底面嵌 Ø6×2 磁铁；配重球 Ø30，空腔放 M8 螺母调平衡；唱针和唱头一起打印（圆锥，针尖 Ø1.2），针尖离地图盘约 1.5 mm 不接触；顶上 M8 尼龙垫圈（外径 25）+ M8-40 法兰螺栓压住轴套`,step:ST.arm,ex:3},g=>{
+  const zh=TOWER_H+1.6, zt=zh+5;                                                   // 枢轴套底面（轴套法兰之上）与臂管中心
+  g.add(ringZ(10,4.2,TOWER_H,zh,M('plaDark'))); g.add(ringZ(5.5,4.2,zh,zh+10.2,M('plaDark')));      // 打印轴套
+  g.add(ringZ(18,5.6,zh,zh+10,M('pla'),0,0,48)); g.add(cylZ(3,zh,zh+2,M('magnet'),13.5,0,16));
+  g.add(ringZ(12.5,4.2,zh+10.2,zh+12.2,M('nylon'))); g.add(cylZ(8.5,zh+12.2,zh+13.7,M('steel'),0,0,32)); g.add(hexZ(12,zh+13.7,zh+20.2,M('steel')));
+  const tube=(x0,x1)=>{const t=new T.Mesh(new T.CylinderGeometry(3,3,x1-x0,16),M('black')); t.rotation.z=PI/2; t.position.set((x0+x1)/2,0,zt); return t;};
+  g.add(tube(6.6,ARM_L-1)); g.add(tube(-43,-6.6));
+  const ball=new T.Mesh(new T.SphereGeometry(15,32,20),M('pla')); ball.scale.x=26/30; ball.position.set(-46,0,zt); g.add(ball);
+  g.add(boxZ(18,12,zh,zh+10,M('pla'),ARM_L,0)); g.add(cylZ(.6,MAP.z0+MAP.t+1.5,zh,M('pla'),ARM_L+4,0,16,2)); });
+part(dev,{name:'唱臂托架',cat:'唱臂',src:'打印',spec:'打印（PLA 或 PETG）：底盘 Ø16 + 立柱 Ø8 + U 形托槽（高 27）；一颗 #6×1/2" 盘头钣金螺丝从背面拧进底部，托槽顺着唱臂方向；唱臂抬起后搁在这里 = 关机',step:ST.arm,ex:3},g=>{
+  const [x,y]=[PIVOT[0]+(ARM_L-14)*Math.cos(A_OFF), PIVOT[1]+(ARM_L-14)*Math.sin(A_OFF)];
+  g.add(cylZ(8,0,2,M('pla'),x,y,24)); g.add(cylZ(4,2,TOWER_H,M('pla'),x,y,24)); g.add(boxZ(12,9,TOWER_H,TOWER_H+3.6,M('pla'),x,y,A_OFF)); });
+
+// 12 腿
+part(dev,{name:'螺纹管腿 ×2',cat:'结构',src:'购买',spec:'1/8 IP 全螺纹灯管（外径 10.3）切成 283 mm，直接穿过底板 Ø10.8 孔：正面 = 灯管螺母 + M10 大垫圈 + M10 尼龙垫圈，背面同样一套，两颗螺母把亚克力夹紧；管底套 10 mm 橡胶脚套。管长决定倾角：283 mm ≈ 44°',step:ST.leg,ex:-1},g=>{
+  LEGS.forEach(([x,y])=>{
+    g.add(ringZ(15,5.3,0,1.5,M('steel'),x,y,32)); g.add(hexZ(14.3,1.5,4.7,M('brass'),x,y));                  // 正面：大垫圈 + 螺母
+    g.add(ringZ(15,5.3,-PL.t-1.5,-PL.t,M('steel'),x,y,32)); g.add(hexZ(14.3,-PL.t-4.7,-PL.t-1.5,M('brass'),x,y)); // 背面
+    g.add(ringZ(5.15,3.6,-PL.t-1.5-LEG_DROP+4.3,4.7,M('brass'),x,y,24));                                       // 灯管
+    g.add(cylZ(6.6,-PL.t-1.5-LEG_DROP,-PL.t-1.5-LEG_DROP+7,M('rubber'),x,y,24)); }); });
+
+/* ===== 倾斜摆放（由着地点反算角度） ===== */
+const yB=-PL.half-4, zB=-PL.t/2, yL=LEGS[0][1], zL=-PL.t-1.5-LEG_DROP;
+const PHI=Math.atan2(yL-yB, zB-zL);                     // 板面法线与竖直方向夹角
+dev.rotation.x=-PHI;
+const cP=Math.cos(PHI), sP=Math.sin(PHI);
+dev.position.y=-(yB*cP+zB*sP);
+const TILT_DEG = 90-PHI/D2R;                            // 板面与桌面夹角
+const NRM=new T.Vector3(0,sP,cP), CEN=new T.Vector3(0,dev.position.y,0);
+const loc=(x,y,z)=>new T.Vector3(x,y*cP+z*sP+dev.position.y,-y*sP+z*cP);
+
+/* ===== 视角 ===== */
+const VIEWS={
+  iso:  ()=>[CEN.clone().add(new T.Vector3(600,370,690)), CEN],
+  front:()=>[CEN.clone().add(NRM.clone().multiplyScalar(770)), CEN],
+  back: ()=>[CEN.clone().add(new T.Vector3(-230,125,-630)), CEN],
+  rear: ()=>{const t=loc(0,0,-28); return [t.clone().add(new T.Vector3(-150,40,-300)), t];},
+  motors:()=>{const t=loc(-40,125,-15); return [t.clone().add(new T.Vector3(-120,260,-260)), t];},
+  arm:  ()=>{const t=loc(PIVOT[0]-15,PIVOT[1]-40,20); return [t.clone().add(NRM.clone().multiplyScalar(260)).add(new T.Vector3(130,30,0)), t];},
+  edge: ()=>{const t=loc(-110,-60,5); return [t.clone().add(new T.Vector3(-260,120,180)), t];},
+  side: ()=>[CEN.clone().add(new T.Vector3(850,40,0)), CEN.clone().add(new T.Vector3(0,-10,-60))]
+};
+let camAnim=null;
+function view(k,instant){ const [p,t]=VIEWS[k](); if(instant){ camera.position.copy(p); controls.target.copy(t); controls.update(); return; }
+  camAnim={p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t.clone(),k:0}; }
+view('iso',true);
+
+/* ===== 地图数据 ===== */
+fetch('land.json').then(r=>r.json()).then(topo=>{
+  LAND=topojson.feature(topo,topo.objects.land); const tex=makeMapTexture(MAP.R,FB.R+4);
+  parts.filter(p=>p.mapTex).forEach(p=>p.group.traverse(o=>{ if(o.isMesh&&Array.isArray(o.material)){ o.material[0].map=tex; o.material[0].needsUpdate=true; }}));
+}).catch(()=>{});
+
+/* ===== 状态与显示 ===== */
+const st={on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
+function applyVis(){
+  parts.forEach(p=>{
+    const show=!(st.hidePlate&&p.plate)&&!(st.hideDiscs&&p.disc)&&(st.mode!=='guide'||p.step<=st.step);
+    p.group.visible=show;
+    const hl=(st.mode==='guide'&&p.step===st.step)||st.sel===p;
+    p.group.traverse(o=>{ if(!o.isMesh)return; const ms=Array.isArray(o.material)?o.material:[o.material];
+      ms.forEach((m,i)=>{ const og=o.userData.o[i]; let op=og.op,tr=og.tr,dw=og.dw;
+        if(st.sel&&st.sel!==p){op=Math.min(op,.06);tr=true;dw=false;}
+        else if(st.xray&&p.box){op=.12;tr=true;dw=false;}
+        m.opacity=op; m.transparent=tr; m.depthWrite=dw; if(m.emissive) m.emissive.setHex(hl?0x5a2a08:0); m.needsUpdate=true; }); });
+  });
+}
+
+/* ===== 悬停提示 ===== */
+const ray=new T.Raycaster(), mouse=new T.Vector2(), tip=document.getElementById('tip');
+renderer.domElement.addEventListener('pointermove',e=>{
+  const r=renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hits=ray.intersectObject(dev,true).filter(h=>{ const p=h.object.userData.part; if(!p||p.name==='底板')return false; let o=h.object; while(o){ if(!o.visible)return false; o=o.parent;}
+    const m=Array.isArray(h.object.material)?h.object.material[0]:h.object.material; return m.opacity>.1; });
+  if(hits.length){ const p=hits[0].object.userData.part; tip.innerHTML=`<b>${p.name}</b><i>${p.src}</i>${p.spec}`; tip.hidden=false;
+    tip.style.left=Math.min(e.clientX-r.left+14,r.width-300)+'px'; tip.style.top=Math.min(e.clientY-r.top+14,r.height-120)+'px'; } else tip.hidden=true; });
+renderer.domElement.addEventListener('pointerleave',()=>tip.hidden=true);
+
+/* ===== 黎明计算 ===== */
+function dawnLon(d){ const N=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5); const B=2*PI*(N-81)/364;
+  const eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B); const h=d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600;
+  let lon=(6-h-eot/60)*15; while(lon<=-180)lon+=360; while(lon>180)lon-=360; return lon; }
+const fmtLon=l=>Math.abs(l).toFixed(1)+'°'+(l>=0?'E':'W');
+function nearCity(l){ let b=null,bd=1e9; CITIES.forEach(c=>{const d=Math.abs(((c[1]-l+540)%360)-180); if(d<bd){bd=d;b=c;}}); return bd<12?b[0]:null; }
+
+/* ===== 主循环 ===== */
+const hud=document.getElementById('hud'); let last=performance.now(), hudT=0;
+function resize(){ const w=viewer.clientWidth,h=viewer.clientHeight; if(!w||!h)return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(viewer); resize();
+function tick(t){
+  const dt=Math.min(.1,(t-last)/1000); last=t;
+  if(st.live) st.sim=new Date(); else if(st.ff) st.sim=new Date(st.sim.getTime()+dt*3600e3);
+  const ld=dawnLon(st.sim), running=st.mode!=='guide'||st.step>=ST.leg;
+  st.armK+=((st.on?1:0)-st.armK)*Math.min(1,dt*4);
+  const mapA=STYLUS-ld*D2R;
+  mapRotor.rotation.z=mapA; arm.rotation.z=A_OFF+(A_ON-A_OFF)*st.armK;
+  if(stM.wheel) stM.wheel.rotation.z=-mapA*MAP.R/10;
+  parts.forEach(p=>{ p.group.position.z=p.group.userData.ex*st.exp*30; });
+  if(camAnim){ camAnim.k=Math.min(1,camAnim.k+dt*2.2); const e=1-Math.pow(1-camAnim.k,3);
+    camera.position.lerpVectors(camAnim.p0,camAnim.p1,e); controls.target.lerpVectors(camAnim.t0,camAnim.t1,e); if(camAnim.k>=1) camAnim=null; }
+  controls.update(); renderer.render(scene,camera);
+  if(hud&&t-hudT>200){ hudT=t; const c=nearCity(ld);
+    hud.innerHTML=`UTC ${st.sim.toISOString().slice(11,16)} ${st.live?'· 实时':''}<br><span class="big">黎明经线 ${fmtLon(ld)}</span><br>${c?'附近：'+c+'<br>':''}${st.on&&running?'唱针放下 · 播放中':'唱针在托架上 · 静音'} · 倾角 ${TILT_DEG.toFixed(0)}°`;
+    window.dispatchEvent(new CustomEvent('dawn-tick',{detail:{hour:st.sim.getUTCHours()+st.sim.getUTCMinutes()/60}})); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ===== 对外接口 ===== */
+window.Dawn={
+  parts, st, ST, view, applyVis, TILT_DEG,
+  setMode(m){ st.mode=m; st.sel=null; if(m!=='guide') st.step=99; applyVis(); },
+  setStep(s,cam){ st.step=s; st.sel=null; applyVis(); if(cam) view(cam); },
+  select(p){ st.sel=(st.sel===p?null:p); applyVis(); return st.sel; },
+  setArm(on){ st.on=on; }, setTimeHour(h){ st.live=false; st.ff=false; const d=new Date(st.sim); d.setUTCHours(Math.floor(h),Math.floor((h%1)*60),0,0); st.sim=d; },
+  fastForward(on){ st.ff=on; st.live=false; }, now(){ st.live=true; st.ff=false; },
+  resize
+};
+applyVis();
+})();
