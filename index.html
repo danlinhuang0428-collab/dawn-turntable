@@ -264,6 +264,7 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
     </div>
     <aside class="panel" aria-label="模型控制">
       <div><h4>唱针开关</h4><button class="btn on" id="armBtn">唱臂在地图上方 · 播放中</button></div>
+      <div><h4>前盒造型</h4><div class="row"><button class="btn on" id="capRound" aria-pressed="true">圆形前盒（v6）</button><button class="btn" id="capBird" aria-pressed="false">小鸟（v7 试做）</button></div></div>
       <div>
         <h4>时间（UTC）</h4>
         <input type="range" id="tSlider" min="0" max="24" step="0.01" aria-label="模拟 UTC 时刻">
@@ -1037,9 +1038,9 @@ void loop() {
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="content.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="fab.js?v=11"></script>
+<script src="content.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="fab.js?v=12"></script>
 <script>
 (function(){
 const D=window.Dawn, C=window.DawnContent;
@@ -1050,12 +1051,15 @@ C.renderBOM(document.getElementById('bomList'));
 // 零件列表
 const plist=document.getElementById('plist');
 function renderList(){ plist.innerHTML=''; const cats={};
-  D.parts.forEach(p=>(cats[p.cat]=cats[p.cat]||[]).push(p));
+  D.parts.filter(p=>!(p.alt==='bird'&&!D.st.bird)&&!(p.alt==='cap'&&D.st.bird)).forEach(p=>(cats[p.cat]=cats[p.cat]||[]).push(p));
   ['唱片','传动','电机','电子','线缆','传感','唱臂','结构'].forEach(c=>{ if(!cats[c])return;
     const h=document.createElement('div'); h.className='cat'; h.textContent=c; plist.appendChild(h);
     cats[c].forEach(p=>{ const b=document.createElement('button'); b.innerHTML=`<span>${p.name}</span><small>${p.src}</small>`; b.className=D.st.sel===p?'sel':''; b.onclick=()=>{D.select(p); renderList();}; plist.appendChild(b); }); }); }
 renderList();
 // 控件
+const capRound=document.getElementById('capRound'), capBird=document.getElementById('capBird');
+function setBird(b){ D.setBird(b); capRound.classList.toggle('on',!b); capBird.classList.toggle('on',b); capRound.setAttribute('aria-pressed',!b); capBird.setAttribute('aria-pressed',b); renderList(); }
+capRound.onclick=()=>setBird(false); capBird.onclick=()=>setBird(true);
 const armBtn=document.getElementById('armBtn');
 armBtn.onclick=()=>{ const on=!D.st.on; D.setArm(on); armBtn.classList.toggle('on',on); armBtn.textContent=on?'唱臂在地图上方 · 播放中':'唱臂在托架上 · 静音'; };
 const tS=document.getElementById('tSlider'), ffBtn=document.getElementById('ffBtn');

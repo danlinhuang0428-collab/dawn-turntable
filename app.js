@@ -284,12 +284,22 @@ part(mapRotor,{name:'地图盘',cat:'唱片',src:'激光切割 + 雕刻',spec:'1
   g.add(cylZ(3,MAP.z0-2,MAP.z0,M('magnet'),-MAG_R,0,20)); });
 // 10 前盒
 part(dev,{name:'螺母 C、D + 前盒底座',cat:'结构',src:'购买 + 打印',spec:'螺母 C 拧在地图盘中孔里（不碰地图盘），前盒底座（PETG Ø84 × 2.5，朝前 3 根螺丝柱（#6 自攻底孔））套上，螺母 D 锁紧；底座离地图盘 2.8 mm',step:ST.front,ex:3,box:true},g=>{
-  g.add(hexZ(14.3,FB.z0-3.2,FB.z0,M('brass'))); g.add(ringZ(FB.R,5.4,FB.z0,FB.z0+2.5,M('box'))); g.add(hexZ(14.3,FB.z0+2.5,FB.z0+5.7,M('brass'))); });
-part(dev,{name:'前盒罩（扬声器网罩）',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø84 × 19.5，前面打网孔，内有扬声器定位圈；扬声器放进定位圈点热熔胶，3 颗 #6×3/4" 沉头钣金螺丝从正面穿过网罩，拧进底座的螺丝柱',step:ST.front,ex:4.5,box:true},g=>{
+  g.add(hexZ(14.3,FB.z0-3.2,FB.z0,M('brass'))); { const r=ringZ(FB.R,5.4,FB.z0,FB.z0+2.5,M('box')); r.userData.capOnly=true; g.add(r); } g.add(hexZ(14.3,FB.z0+2.5,FB.z0+5.7,M('brass'))); });
+part(dev,{alt:'cap',name:'前盒罩（扬声器网罩）',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø84 × 19.5，前面打网孔，内有扬声器定位圈；扬声器放进定位圈点热熔胶，3 颗 #6×3/4" 沉头钣金螺丝从正面穿过网罩，拧进底座的螺丝柱',step:ST.front,ex:4.5,box:true},g=>{
   const bm=M('box'); g.add(ringZ(FB.R,FB.R-2,FB.z0+2.5,FB.z1-2,bm));
   g.add(cylZ(FB.R,FB.z1-2,FB.z1,[bm,new T.MeshStandardMaterial({map:makeGrille(),roughness:.85,transparent:true}),bm],0,0,96)); });
 part(dev,{name:'扬声器',cat:'电子',src:'购买',spec:'Ø40 × 12，4 Ω 3 W；朝前卡在网罩后面，两根线穿螺纹管去后盒',step:ST.front,ex:3.8},g=>{
   const s=speaker(); s.position.z=FB.z1-2; g.add(s); });
+// 10b 前盒 · 小鸟造型（v7 试做，可与圆形前盒切换）
+part(dev,{alt:'bird',name:'前盒 · 小鸟造型（v7 试做）',cat:'结构',src:'打印',spec:'fabrication/print_v7_bird/front_bird_form_v1.stl：约 96 × 108 × 22，底面平（贴在原前盒底座的位置 z≈10），中心对准底板中心。目前只有外形（实心），还没有开网孔、扬声器定位圈和螺丝柱，也没分出底座',step:ST.front,ex:3.5,box:true},g=>{
+  const m=new T.Mesh(new T.BufferGeometry(),M('box')); m.position.z=FB.z0; g.add(m);
+  new T.STLLoader().load('fabrication/web/front_bird_form_v1.stl.txt',geo=>{
+    const pos=geo.attributes.position, key=new Map(), idx=[], vs=[];          // 合并重复顶点 → 平滑法线
+    for(let i=0;i<pos.count;i++){ const k=pos.getX(i).toFixed(3)+','+pos.getY(i).toFixed(3)+','+pos.getZ(i).toFixed(3);
+      let j=key.get(k); if(j===undefined){ j=vs.length/3; key.set(k,j); vs.push(pos.getX(i),pos.getY(i),pos.getZ(i)); } idx.push(j); }
+    const g2=new T.BufferGeometry(); g2.setAttribute('position',new T.Float32BufferAttribute(vs,3)); g2.setIndex(idx); g2.computeVertexNormals();
+    m.geometry.dispose(); m.geometry=g2; });
+});
 
 // 11 唱臂
 let ledGlow=[];
@@ -354,13 +364,13 @@ fetch('land.json').then(r=>r.json()).then(topo=>{
 }).catch(()=>{});
 
 /* ===== 状态与显示 ===== */
-const st={on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
+const st={bird:false,on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
 function applyVis(){
   parts.forEach(p=>{
-    const show=!(st.hidePlate&&p.plate)&&!(st.hideDiscs&&p.disc)&&(st.mode!=='guide'||p.step<=st.step);
+    const show=!(p.alt==='bird'&&!st.bird)&&!(p.alt==='cap'&&st.bird)&&!(st.hidePlate&&p.plate)&&!(st.hideDiscs&&p.disc)&&(st.mode!=='guide'||p.step<=st.step);
     p.group.visible=show;
     const hl=(st.mode==='guide'&&p.step===st.step)||st.sel===p;
-    p.group.traverse(o=>{ if(!o.isMesh)return; const ms=Array.isArray(o.material)?o.material:[o.material];
+    p.group.traverse(o=>{ if(!o.isMesh)return; if(o.userData.capOnly) o.visible=!st.bird; const ms=Array.isArray(o.material)?o.material:[o.material];
       ms.forEach((m,i)=>{ const og=o.userData.o[i]; let op=og.op,tr=og.tr,dw=og.dw;
         if(st.sel&&st.sel!==p){op=Math.min(op,.06);tr=true;dw=false;}
         else if(st.xray&&p.box){op=.12;tr=true;dw=false;}
@@ -415,6 +425,7 @@ window.Dawn={
   parts, st, ST, view, applyVis, TILT_DEG,
   setMode(m){ st.mode=m; st.sel=null; if(m!=='guide') st.step=99; applyVis(); },
   setStep(s,cam){ st.step=s; st.sel=null; applyVis(); if(cam) view(cam); },
+  setBird(b){ st.bird=b; if(st.sel&&st.sel.alt) st.sel=null; applyVis(); },
   select(p){ st.sel=(st.sel===p?null:p); applyVis(); return st.sel; },
   setArm(on){ st.on=on; }, setTimeHour(h){ st.live=false; st.ff=false; const d=new Date(st.sim); d.setUTCHours(Math.floor(h),Math.floor((h%1)*60),0,0); st.sim=d; },
   fastForward(on){ st.ff=on; st.live=false; }, now(){ st.live=true; st.ff=false; },
