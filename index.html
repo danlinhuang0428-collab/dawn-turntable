@@ -215,6 +215,11 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
   .step{scroll-margin-top:calc(32vh + 130px)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.aud{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}
+.aud figure{margin:0;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:8px}
+.aud figcaption{font-size:.9em;margin-bottom:6px}
+.aud audio{width:100%}
+.specimg{display:block;width:100%;max-width:900px;height:auto;border-radius:8px;margin:10px 0}
 </style>
 
 <!-- ================= 方案页 ================= -->
@@ -242,6 +247,7 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
       <a href="#tilt">斜放会不会脱轨？<small>结论与对策</small></a>
       <a href="#fab">加工文件<small>DXF 激光切割 + STL 3D 打印</small></a>
       <a href="#ai">AI 鸟叫筛选<small>板子上的小模型，跳过没鸟的录音</small></a>
+      <a href="#chorus">鸟鸣过滤测试<small>先用面包板在 ESP32 上跑一遍</small></a>
     </div>
   </div>
 </header>
@@ -568,6 +574,72 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
     </tbody>
   </table></div>
   <p class="prose muted">限制：模型只回答“有没有鸟叫”，不认物种；准确率取决于你的标注，第一版大约 300 段，以后可以随时多标再训练。如果剪完的片段都很短，段与段之间可能会有几秒静音（下一段还在准备）。</p>
+</div></section>
+
+<section class="sec" id="chorus"><div class="wrap">
+  <h2>鸟鸣过滤测试（先用面包板）</h2>
+  <p class="prose">这是一个单独的小测试程序（<code>dawn_chorus_test/</code>）：Feather 一直播放<b>此刻正处于黎明</b>的地方的 BirdWeather 录音，每段先过滤、降噪、剪辑、统一音量。它和唱片机固件是两套做法，可以拿来对比：</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>唱片机固件（上一节）</th><th>过滤测试程序</th></tr></thead>
+    <tbody>
+      <tr><td>怎么判断“有没有鸟”</td><td>板子上的小 CNN（要自己标注、训练）</td><td>直接用 BirdWeather 给的 BirdNET 置信度和 3 秒窗口，再按信噪比筛</td></tr>
+      <tr><td>降噪</td><td>不降噪，只剪掉没鸟的秒</td><td>谱门限降噪：每个频段估计底噪，高于底噪 10 dB 才放行，噪声压低 30 dB</td></tr>
+      <tr><td>音量</td><td>峰值统一到 −3 dB</td><td>只用有鸟的帧算响度，统一到 −20 dBFS，再软限幅</td></tr>
+      <tr><td>选哪里的录音</td><td>唱针指着的那条经线 ±10°</td><td>按太阳高度算出全球正在黎明的地区（−6° 到 +10°），不够就放宽</td></tr>
+      <tr><td>播放</td><td>双缓冲，段间 0.25 秒静音</td><td>6 秒环形队列，段间 0.35 秒交叉淡化；断档时从缓存补位</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><b>已经在电脑上编译通过</b>（PlatformIO，Adafruit Feather ESP32 V2）：测试程序 RAM 19.0%、Flash 37.5%；唱片机 v6 固件 RAM 17.9%、Flash 36.3%。<b>还没在真板子上跑过</b>，处理速度、PSRAM 余量、能不能连续播放都要靠下面的测试确认。</p>
+
+  <h3>处理前后对比（电脑上用同一份 C++ 代码处理的真实黎明录音）</h3>
+  <div class="aud">
+    <figure><figcaption>椋鸟 · 处理前</figcaption><audio controls preload="none" src="dawn_chorus_test/samples/示例_椋鸟_处理前.wav"></audio></figure>
+    <figure><figcaption>椋鸟 · 处理后</figcaption><audio controls preload="none" src="dawn_chorus_test/samples/示例_椋鸟_处理后.wav"></audio></figure>
+    <figure><figcaption>钟鸣鸟 · 处理前</figcaption><audio controls preload="none" src="dawn_chorus_test/samples/示例_钟鸣鸟_处理前.wav"></audio></figure>
+    <figure><figcaption>钟鸣鸟 · 处理后</figcaption><audio controls preload="none" src="dawn_chorus_test/samples/示例_钟鸣鸟_处理后.wav"></audio></figure>
+    <figure><figcaption>连续播放示例（约 50 秒，模拟板子输出）</figcaption><audio controls preload="none" src="dawn_chorus_test/samples/处理后_连续播放示例.wav"></audio></figure>
+  </div>
+  <img class="specimg" loading="lazy" src="dawn_chorus_test/samples/示例_椋鸟_频谱对比.png" alt="椋鸟录音处理前后的频谱对比">
+  <p class="prose">网页版（同一套算法改成 JavaScript，在浏览器里实时处理、播放，手机也能开）：<a href="dawn_chorus_test/web/index.html" target="_blank" rel="noopener">打开网页版</a>。源码在 GitHub 仓库的 <a href="https://github.com/danlinhuang0428-collab/dawn-turntable/tree/main/dawn_chorus_test" target="_blank" rel="noopener"><code>dawn_chorus_test/</code></a> 文件夹。</p>
+
+  <h3>第 1 步：只用 Feather，不接线（现在就能做）</h3>
+  <p class="prose">先确认程序在 ESP32 上跑得动：联网、取录音、解码、降噪都在板子里完成，有没有功放都一样，只是听不到声音。</p>
+  <ol class="prose">
+    <li>打开 <code>dawn_chorus_test/src/secrets.h</code>，填你的 Wi-Fi 名称和密码（ESP32 只能连 <b>2.4 GHz</b>）。这个文件不会上传到 GitHub。</li>
+    <li>Feather 用 USB-C 接电脑，在 <code>dawn_chorus_test</code> 文件夹里运行 <code>~/.platformio/penv/bin/pio run -t upload</code>，再运行 <code>~/.platformio/penv/bin/pio device monitor</code> 看串口。<br><span class="muted">用 Arduino IDE 也行：开发板选 Adafruit Feather ESP32 V2，Partition Scheme 选 Huge APP，PSRAM 选 Enabled。</span></li>
+    <li>按一下板上的按键（不是 Reset）：红灯亮 = 开始播放。也可以用一根杜邦线把 A5 短接到 GND。</li>
+    <li>放着跑 15–20 分钟，对照下表看串口。</li>
+  </ol>
+  <div class="tbl"><table>
+    <thead><tr><th>看什么</th><th>正常</th><th>不正常怎么办</th></tr></thead>
+    <tbody>
+      <tr><td>开机</td><td class="n">打印“PSRAM 剩余 … KB”</td><td>出现“PSRAM 分配失败”：把 <code>config.h</code> 里的 <code>CACHE_BYTES</code> 调小</td></tr>
+      <tr><td><code>[api]</code> 行</td><td>每 2 分钟一行，有几段到几十段录音</td><td>一直 0 段：黎明线正在大洋上，等一会儿；连不上网就检查 Wi-Fi 是不是 2.4 GHz</td></tr>
+      <tr><td><code>[play]</code> 行里的“下载 + 处理”</td><td>两项加起来比片段时长短（例如 5.7 s 的片段，下载 + 处理 &lt; 4 s）</td><td>经常比片段还长：播放会断档。记下数字发给我，调降噪参数或只要短录音</td></tr>
+      <tr><td>“从缓存补位”</td><td>偶尔出现</td><td>每段都出现：处理跟不上，同上</td></tr>
+      <tr><td>重启</td><td>15 分钟内不应该出现 <code>rst:</code> 或乱码重启</td><td>把重启前几十行串口输出复制下来</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>第 2 步：面包板接功放和喇叭（Feather 和功放焊好排针后）</h3>
+  <p class="prose">Feather V2 和 MAX98357A 的排针出厂没焊。没焊就只能把排针插进面包板、把板子压在上面，接触不稳，听到杂音不一定是程序的问题，所以建议焊好再做这一步。引脚已经改成<b>和唱片机洞洞板一样</b>，这里怎么接，以后焊洞洞板就怎么接。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Feather</th><th>接到</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td class="n">USB</td><td>MAX98357A VIN</td><td>插着 USB 时是 5 V，比 3V 更响</td></tr>
+      <tr><td class="n">GND</td><td>MAX98357A GND</td><td>—</td></tr>
+      <tr><td class="n">33</td><td>MAX98357A BCLK</td><td>和唱片机一样</td></tr>
+      <tr><td class="n">32</td><td>MAX98357A LRC</td><td>和唱片机一样</td></tr>
+      <tr><td class="n">27</td><td>MAX98357A DIN</td><td>和唱片机一样</td></tr>
+      <tr><td class="n">A5</td><td>杜邦线到 GND = 播放</td><td>唱片机上这里接唱臂霍尔，唱臂放下也是接地</td></tr>
+      <tr><td>—</td><td>喇叭 → 功放的 + / − 端子</td><td>功放 GAIN、SD 脚不用接</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">听的时候注意：各段音量是不是差不多、段与段之间有没有“咔”声、背景嘶嘶声大不大。</p>
+
+  <h3>第 3 步（可选）：用霍尔代替杜邦线</h3>
+  <p class="prose">A3144 印字面朝自己，从左到右 VCC、GND、OUT：VCC 接 USB（5 V）、GND 接 GND、OUT 接 A5。磁铁靠近就开始播，拿开就停，和唱片机的唱臂开关完全一样。</p>
+  <p class="prose muted">测完以后，同一块面包板可以直接烧唱片机固件：功放和霍尔的引脚都一样。没接电机时，开机找零点会空转约 2 分钟再继续，正常。</p>
 </div></section>
 
 <section class="sec" id="fw"><div class="wrap">
@@ -965,9 +1037,9 @@ void loop() {
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="content.js?v=10"></script>
-<script src="app.js?v=10"></script>
-<script src="fab.js?v=10"></script>
+<script src="content.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="fab.js?v=11"></script>
 <script>
 (function(){
 const D=window.Dawn, C=window.DawnContent;

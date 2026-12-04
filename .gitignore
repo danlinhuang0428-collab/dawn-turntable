@@ -3,3 +3,5 @@ HANDOFF.md
 ai/build/
 __pycache__/
 *.pyc
+dawn_chorus_test/.pio/
+dawn_chorus_test/src/secrets.h
