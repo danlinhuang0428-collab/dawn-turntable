@@ -7,8 +7,8 @@ const LASER=[
 const PRINT=[
   ['01_rear_box','后盒',1,'120 × 120 × 39.6','v6.3 用半透明 PLA（文件不变）；前壁朝下打印；螺丝座下面自带斜撑；侧壁有 USB 线缺口；螺丝孔都是 #6 钣金螺丝的 Ø2.9 底孔；4 根立柱顶上是插 Uno 安装孔的 Ø2.8 定位销'],
   ['02_rear_cover','后盖',1,'120 × 120 × 2','v6.3 用半透明 PLA（文件不变）；平放；中间有散热槽；3 个 Ø3.8 孔过 #6 螺丝'],
-  ['03_front_base','前盒底座',1,'84 × 84 × 8.5','平面朝下，3 根螺母柱朝上'],
-  ['04_front_cap','前盒罩（网罩）',1,'84 × 84 × 19.5','网孔面朝下；沉头孔在这一面（配 #6 沉头螺丝）。已经打印过的可以不重打，用钻头把 3 个孔扩到 3.5–4 mm'],
+  ['front_bird_base','前盒底座 · 小鸟（v7）',1,'86 × 104 × 18.3','平放打印，不用支撑；3 根立柱 + Ø6 定位销朝上，边缘 3 片弹片和底座是一体的。代替原来的 03 前盒底座','https://github.com/danlinhuang0428-collab/dawn-turntable/raw/main/fabrication/print_v7_bird/front_bird_base_v3.stl'],
+  ['front_bird_cap','前盒罩 · 小鸟（v7，波浪透声孔）',1,'96 × 108 × 21.9','敞口朝下放在打印平台上，里面开树状支撑（内顶和 3 个盲孔凸台是悬空的），外表面不用支撑；波浪孔是竖直的，不用支撑。代替原来的 04 前盒罩','https://github.com/danlinhuang0428-collab/dawn-turntable/raw/main/fabrication/print_v7_bird/front_bird_cap_v3.1_waves80.stl'],
   ['05_v_idler','V 槽托轮',2,'Ø20 × 8.2','大法兰朝下；打 2 个'],
   ['06_drive_wheel_28BYJ','驱动槽轮本体（v6.2）',1,'Ø24 × 17.1','前挡边平面朝下、轴套朝上；没有悬空，不用支撑；双切边孔配 28BYJ-48 轴'],
   ['06b_drive_flange','驱动槽轮后挡圈（v6.2）',1,'Ø24 × 3.3','平面朝下、喇叭口朝上；套在轴套上，AB 胶粘到凸台台阶'],
@@ -33,7 +33,7 @@ lw.querySelectorAll('.pv').forEach(el=>fetch(el.dataset.svg).then(r=>r.ok?r.text
 }).catch(()=>{el.textContent='预览加载失败';}));
 
 const tb=document.querySelector('#fabPrint tbody');
-tb.innerHTML=PRINT.map(([f,n,q,s,o])=>`<tr data-f="${f}"><td>${esc(n)}<small><a href="${WP+f}.stl.txt" target="_blank" rel="noopener">${f}.stl</a></small></td><td class="n">${q}</td><td class="n">${esc(s)}</td><td>${esc(o)}</td></tr>`).join('');
+tb.innerHTML=PRINT.map(([f,n,q,s,o,dl])=>`<tr data-f="${f}"><td>${esc(n)}<small>${dl?`<a href="${dl}" target="_blank" rel="noopener">下载打印文件（GitHub）</a> · 网页预览为减面版`:`<a href="${WP+f}.stl.txt" target="_blank" rel="noopener">${f}.stl</a>`}</small></td><td class="n">${q}</td><td class="n">${esc(s)}</td><td>${esc(o)}</td></tr>`).join('');
 
 let R,S,C,O,mesh,ready=false;
 function init(){

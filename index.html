@@ -225,7 +225,7 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
 <!-- ================= 方案页 ================= -->
 <div id="v-plan">
 <header class="top wrap">
-  <div class="eyebrow">技术方案 · v6.4 · 2026-12</div>
+  <div class="eyebrow">技术方案 · v7 · 2026-12</div>
   <h1>黎明鸟鸣唱片机</h1>
   <p class="lede">一块 30 cm 的方形亚克力斜靠在桌上，一张刻着世界地图的透明唱片绕着中心转，<b>每 24 小时转一圈</b>，让唱针永远指着正在天亮的那条经线。把唱臂转到地图上方就开始播放 BirdWeather 上这条经线附近刚录到的鸟鸣，放回托架就停。整机用一个<b>充电宝</b>供电，不需要电源适配器，也不需要电脑。</p>
   <div class="decision">
@@ -264,7 +264,7 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
     </div>
     <aside class="panel" aria-label="模型控制">
       <div><h4>唱针开关</h4><button class="btn on" id="armBtn">唱臂在地图上方 · 播放中</button></div>
-      <div><h4>前盒造型</h4><div class="row"><button class="btn on" id="capRound" aria-pressed="true">圆形前盒（v6）</button><button class="btn" id="capBird" aria-pressed="false">小鸟（v7 试做）</button></div></div>
+      <div><h4>前盒造型</h4><div class="row"><button class="btn on" id="capBird" aria-pressed="true">小鸟（v7）</button><button class="btn" id="capRound" aria-pressed="false">圆形前盒（v6 旧版）</button></div></div>
       <div>
         <h4>时间（UTC）</h4>
         <input type="range" id="tSlider" min="0" max="24" step="0.01" aria-label="模拟 UTC 时刻">
@@ -338,8 +338,8 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
       <tr><td>中心螺纹管</td><td class="n">−13.8 – 16.2</td><td>1/8 IP，30 mm</td><td>螺母 A、B 夹住底板和后盒</td></tr>
       <tr><td>螺母 A</td><td class="n">0 – 3.2</td><td>1/8 IP</td><td>在地图盘中孔里，不碰地图盘</td></tr>
       <tr><td>地图盘</td><td class="n">4.0 – 7.2</td><td class="n">Ø240 / 孔 Ø30</td><td>托轮 200° + 340°（R128），驱动轮 110°</td></tr>
-      <tr><td>螺母 C · 前盒底座 · 螺母 D</td><td class="n">6.8 – 15.7</td><td>1/8 IP · Ø84</td><td>螺母 C 在地图盘中孔里；底座离地图盘 2.8 mm</td></tr>
-      <tr><td>前盒（扬声器）</td><td class="n">10 – 32</td><td class="n">Ø84</td><td>3 颗 M3 合到底座；扬声器磁铁离管口 1.8 mm</td></tr>
+      <tr><td>螺母 C · 前盒底座 · 螺母 D</td><td class="n">6.8 – 15.7</td><td>1/8 IP · 小鸟底座 2.5 厚</td><td>螺母 C 在地图盘中孔里；底座离地图盘 2.8 mm</td></tr>
+      <tr><td>前盒 · 小鸟（扬声器）</td><td class="n">10 – 31.9</td><td class="n">约 96 × 108</td><td>v7：定位销 + 3 片弹片卡扣 + 热熔胶，正面没有螺丝；鸟背 7 条波浪透声孔</td></tr>
       <tr><td>唱臂塔座 · 唱臂</td><td class="n">塔座 0 – 20（限位块到 25.6）；臂管中心 26.6；针尖 9.7（离地图盘 2.5）</td><td>枢轴 (124, 84)，臂长 104.5；枢轴套 Ø27</td><td>打印轴套 + M8-40 法兰螺栓（不用轴承）；打印唱针离地图盘约 1.5 mm；唱针前 5.5 mm 有朝下的 LED</td></tr>
       <tr><td>螺纹管腿</td><td class="n">+4.7 – −274</td><td>1/8 IP 灯管 283 mm + 脚套</td><td>穿过底板，两侧螺母夹紧</td></tr>
     </tbody>
@@ -463,6 +463,15 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
     <div class="tbl"><table class="stack" id="fabPrint"><thead><tr><th>文件</th><th>数量</th><th>尺寸 (mm)</th><th>打印要点</th></tr></thead><tbody></tbody></table></div>
     <div class="fab-view"><div id="fabView"></div><div class="fab-cap" id="fabCap">点左边任意一行</div></div>
   </div>
+  <p class="note"><b>小鸟前盒的两个文件</b>太大，网页里放的是减面的预览版（点行可以转着看）。<b>打印请点“下载打印文件”</b>，从 GitHub 下载完整精度的 .stl（不用改后缀）。</p>
+  <h3>v7：前盒换成小鸟造型</h3>
+  <ul class="prose">
+    <li><b>外形</b>：照你画的鸟轮廓做，喇叭的 Ø40 定比例，约 96 × 108 × 22（和原来的圆形前盒一样高）。外圈 4 mm 直壁，往上是柔和鼓起的曲面。</li>
+    <li><b>分两件</b>：罩子（壁厚 2，背面敞开）+ 嵌在里面的 2.5 mm 底座（套在螺纹管上，螺母 C、D 夹住）。</li>
+    <li><b>连接不用螺丝</b>，鸟的正面没有任何孔：底座 3 根立柱顶端的 Ø6 定位销插进罩子里的盲孔；底座边缘 3 片弹片的凸点卡进罩子内壁的槽。销孔里点热熔胶，对准压下去就卡住。</li>
+    <li><b>透声孔</b>：鸟背上 7 条波浪形槽（按你的草图排列、整体缩到 80%），槽宽 2 mm，全部在喇叭正上方，开孔约 338 mm²（原来的圆形网罩约 417 mm²）。</li>
+    <li>要打印：<b>小鸟罩子、小鸟底座</b>，代替原来的 03 前盒底座和 04 前盒罩。文件在 <code>fabrication/print_v7_bird/</code>。喇叭定位圈还没做（喇叭先用热熔胶贴在波浪孔后面）。</li>
+  </ul>
   <h3>v6.4：唱臂造型变柔和</h3>
   <ul class="prose">
     <li><b>唱头改成圆角方形</b>：俯视四个角 R4，上下所有棱 R2；后端多一个 Ø9 的管口圆台把碳管包进去（直接倒圆角会把管孔磨破）。外形尺寸、唱针、LED 孔、碳管插深都不变。</li>
@@ -1066,9 +1075,9 @@ void loop() {
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="content.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="fab.js?v=16"></script>
+<script src="content.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="fab.js?v=17"></script>
 <script>
 (function(){
 const D=window.Dawn, C=window.DawnContent;

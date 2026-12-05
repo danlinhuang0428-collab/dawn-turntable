@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 dawn_chorus_test/.pio/
 dawn_chorus_test/src/secrets.h
+
+# 小鸟前盒过程稿（大文件，不进仓库）
+fabrication/print_v7_bird/front_bird_cap_v2.stl
+fabrication/print_v7_bird/front_bird_base_v2.stl
+fabrication/print_v7_bird/front_bird_cap_v3.stl

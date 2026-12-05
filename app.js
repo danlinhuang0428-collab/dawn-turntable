@@ -297,23 +297,36 @@ part(mapRotor,{name:'地图盘',cat:'唱片',src:'激光切割 + 雕刻',spec:'1
 part(mapRotor,{name:'地图盘磁铁 Ø6×2（钕磁铁）',cat:'唱片',src:'已有',spec:'N52 Ø6 × 2，AB 胶粘在地图盘背面 180° 经线、离中心 100 mm 的小圆圈上（记号点朝底板）。跟着地图盘转，每天经过一次底板上的零点霍尔 → 校零',step:ST.map,ex:1,disc:true},g=>{
   g.add(cylZ(3,MAP.z0-2,MAP.z0,M('magnet'),-MAG_R,0,24)); });
 // 10 前盒
-part(dev,{name:'螺母 C、D + 前盒底座',cat:'结构',src:'购买 + 打印',spec:'螺母 C 拧在地图盘中孔里（不碰地图盘），前盒底座（PETG Ø84 × 2.5，朝前 3 根螺丝柱（#6 自攻底孔））套上，螺母 D 锁紧；底座离地图盘 2.8 mm',step:ST.front,ex:3,box:true},g=>{
+part(dev,{name:'螺母 C、D',cat:'结构',src:'购买 + 打印',spec:'螺母 C 拧在地图盘中孔里（不碰地图盘），前盒底座（v7 小鸟底座；旧的圆形版是 PETG Ø84 × 2.5 + 3 根螺丝柱）套上，螺母 D 锁紧；底座离地图盘 2.8 mm',step:ST.front,ex:3,box:true},g=>{
   g.add(hexZ(14.3,FB.z0-3.2,FB.z0,M('brass'))); { const r=ringZ(FB.R,5.4,FB.z0,FB.z0+2.5,M('box')); r.userData.capOnly=true; g.add(r); } g.add(hexZ(14.3,FB.z0+2.5,FB.z0+5.7,M('brass'))); });
 part(dev,{alt:'cap',name:'前盒罩（扬声器网罩）',cat:'结构',src:'打印',spec:'打印（PLA 或 PETG） Ø84 × 19.5，前面打网孔，内有扬声器定位圈；扬声器放进定位圈点热熔胶，3 颗 #6×3/4" 沉头钣金螺丝从正面穿过网罩，拧进底座的螺丝柱',step:ST.front,ex:4.5,box:true},g=>{
   const bm=M('box'); g.add(ringZ(FB.R,FB.R-2,FB.z0+2.5,FB.z1-2,bm));
   g.add(cylZ(FB.R,FB.z1-2,FB.z1,[bm,new T.MeshStandardMaterial({map:makeGrille(),roughness:.85,transparent:true}),bm],0,0,96)); });
-part(dev,{name:'扬声器',cat:'电子',src:'购买',spec:'Ø40 × 12，4 Ω 3 W；朝前卡在网罩后面，两根线穿螺纹管去后盒',step:ST.front,ex:3.8},g=>{
+part(dev,{alt:'cap',name:'扬声器',cat:'电子',src:'购买',spec:'Ø40 × 12，4 Ω 3 W；朝前卡在网罩后面，两根线穿螺纹管去后盒',step:ST.front,ex:3.8},g=>{
   const s=speaker(); s.position.z=FB.z1-2; g.add(s); });
-// 10b 前盒 · 小鸟造型（v7 试做，可与圆形前盒切换）
-part(dev,{alt:'bird',name:'前盒 · 小鸟造型（v7 试做）',cat:'结构',src:'打印',spec:'fabrication/print_v7_bird/front_bird_form_v1.stl：约 96 × 108 × 22，底面平（贴在原前盒底座的位置 z≈10），中心对准底板中心。目前只有外形（实心），还没有开网孔、扬声器定位圈和螺丝柱，也没分出底座',step:ST.front,ex:3.5,box:true},g=>{
-  const m=new T.Mesh(new T.BufferGeometry(),M('box')); m.position.z=FB.z0; g.add(m);
-  new T.STLLoader().load('fabrication/web/front_bird_form_v1.stl.txt',geo=>{
-    const pos=geo.attributes.position, key=new Map(), idx=[], vs=[];          // 合并重复顶点 → 平滑法线
-    for(let i=0;i<pos.count;i++){ const k=pos.getX(i).toFixed(3)+','+pos.getY(i).toFixed(3)+','+pos.getZ(i).toFixed(3);
-      let j=key.get(k); if(j===undefined){ j=vs.length/3; key.set(k,j); vs.push(pos.getX(i),pos.getY(i),pos.getZ(i)); } idx.push(j); }
-    const g2=new T.BufferGeometry(); g2.setAttribute('position',new T.Float32BufferAttribute(vs,3)); g2.setIndex(idx); g2.computeVertexNormals();
-    m.geometry.dispose(); m.geometry=g2; });
-});
+part(dev,{alt:'bird',name:'扬声器',cat:'电子',src:'购买',spec:'Ø40 × 12，4 Ω 3 W；朝前贴在小鸟罩子的波浪孔后面（v7：喇叭正面离底座背面约 18.4 mm，磁铁离螺纹管口只剩约 0.2–0.3 mm，下一步做定位圈时会把喇叭上方的内顶削平一点），两根线穿螺纹管去后盒',step:ST.front,ex:3.8},g=>{
+  const s=speaker(); s.position.z=FB.z0+18.4; g.add(s); });
+// 10b 前盒 · 小鸟造型（v7 定稿：罩子 + 底座，波浪透声孔，定位销 + 弹片卡扣，正面没有螺丝）
+function loadSmoothSTL(url,mesh,crease=40){                               // 合并顶点 + 按折角算法线（波浪孔、卡槽的棱保持清楚）
+  new T.STLLoader().load(url,geo=>{
+    const pos=geo.attributes.position, n=pos.count/3, key=new Map(), vid=new Int32Array(pos.count), vs=[];
+    for(let i=0;i<pos.count;i++){ const k=pos.getX(i).toFixed(2)+','+pos.getY(i).toFixed(2)+','+pos.getZ(i).toFixed(2);
+      let j=key.get(k); if(j===undefined){ j=vs.length/3; key.set(k,j); vs.push(pos.getX(i),pos.getY(i),pos.getZ(i)); } vid[i]=j; }
+    const fn=new Float32Array(n*3), adj=Array.from({length:vs.length/3},()=>[]), A=new T.Vector3(), B=new T.Vector3(), C=new T.Vector3();
+    for(let f=0;f<n;f++){ A.fromArray(vs,vid[3*f]*3); B.fromArray(vs,vid[3*f+1]*3); C.fromArray(vs,vid[3*f+2]*3);
+      B.sub(A); C.sub(A); B.cross(C); fn[3*f]=B.x; fn[3*f+1]=B.y; fn[3*f+2]=B.z; for(let c=0;c<3;c++) adj[vid[3*f+c]].push(f); }
+    const cosT=Math.cos(crease*D2R), out=new Float32Array(n*9), nor=new Float32Array(n*9), u=new T.Vector3(), w=new T.Vector3(), acc=new T.Vector3();
+    for(let f=0;f<n;f++){ u.fromArray(fn,3*f).normalize();
+      for(let c=0;c<3;c++){ const v=vid[3*f+c]; acc.set(0,0,0);
+        for(const g2 of adj[v]){ w.fromArray(fn,3*g2); if(w.clone().normalize().dot(u)>=cosT) acc.add(w); }
+        acc.normalize(); out.set([vs[3*v],vs[3*v+1],vs[3*v+2]],9*f+3*c); nor.set([acc.x,acc.y,acc.z],9*f+3*c); } }
+    const g2=new T.BufferGeometry(); g2.setAttribute('position',new T.BufferAttribute(out,3)); g2.setAttribute('normal',new T.BufferAttribute(nor,3));
+    mesh.geometry.dispose(); mesh.geometry=g2; });
+}
+part(dev,{alt:'bird',name:'前盒底座 · 小鸟（v7）',cat:'结构',src:'打印',spec:'fabrication/print_v7_bird/front_bird_base_v3.stl：2.5 mm 厚的鸟形底板，嵌在小鸟罩子里面（四周离内壁 0.25 mm），中心 Ø10.8 孔套在螺纹管上，被螺母 C、D 夹住。上面 3 根 Ø8 立柱，顶端 Ø6 定位销插进罩子的盲孔；边缘 3 片 14 mm 长的弹片，外侧 0.85 mm 凸点（45° 导入），罩子压上去时“咔”一声卡住。平放打印，不用支撑',step:ST.front,ex:3,box:true},g=>{
+  const m=new T.Mesh(new T.BufferGeometry(),M('box')); m.position.z=FB.z0; g.add(m); loadSmoothSTL('fabrication/web/front_bird_base.stl.txt',m); });
+part(dev,{alt:'bird',name:'前盒罩 · 小鸟（v7，波浪透声孔）',cat:'结构',src:'打印',spec:'fabrication/print_v7_bird/front_bird_cap_v3.1_waves80.stl：约 96 × 108 × 22，壁厚 2，背面敞开。鸟背上 7 条波浪形透声孔（槽宽 2，竖直切穿，约 338 mm²），全部在喇叭正上方；正面没有任何螺丝孔。里面 3 个 Ø6.4 盲孔接底座的定位销，内壁底部 3 处卡槽接底座弹片；装的时候销孔里点热熔胶，对准压下去就卡住。敞口朝下打印，里面开树状支撑',step:ST.front,ex:4.5,box:true},g=>{
+  const m=new T.Mesh(new T.BufferGeometry(),M('box')); m.position.z=FB.z0; g.add(m); loadSmoothSTL('fabrication/web/front_bird_cap.stl.txt',m); });
 
 // 11 唱臂
 let ledGlow=[];
@@ -380,7 +393,7 @@ fetch('land.json').then(r=>r.json()).then(topo=>{
 }).catch(()=>{});
 
 /* ===== 状态与显示 ===== */
-const st={bird:false,on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
+const st={bird:true,on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
 function applyVis(){
   parts.forEach(p=>{
     const show=!(p.alt==='bird'&&!st.bird)&&!(p.alt==='cap'&&st.bird)&&!(st.hidePlate&&p.plate)&&!(st.hideDiscs&&p.disc)&&(st.mode!=='guide'||p.step<=st.step);
