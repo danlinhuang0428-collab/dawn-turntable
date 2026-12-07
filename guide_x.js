@@ -37,7 +37,7 @@ const PART={
  bumper:['防撞粒（透明硅胶）','一片背胶纸上的透明小半球，Ø8 × 3 mm',`<rect x="10" y="44" width="100" height="10" rx="2" fill="#f4efe2" stroke="#b8ae96"/>${[30,60,90].map(x=>`<path d="M${x-11} 44 a11 9 0 0 1 22 0 z" class="g-clear"/>`).join('')}`],
  bearing:['624ZZ 轴承','小钢圈：外径 13、内孔 4、厚 5；两面有金属防尘盖',`<circle cx="36" cy="34" r="26" class="f-steel"/><circle cx="36" cy="34" r="19" fill="#3b3f46"/><circle cx="36" cy="34" r="11" class="f-steel"/><circle cx="36" cy="34" r="6" class="g-hole"/><rect x="80" y="8" width="13" height="52" class="f-steel"/>${T(86,68,'侧面','middle','g-ts')}`],
  oring:['O 型圈','黑色橡胶圈，内径 14、线径 3（外径约 20）',`<circle cx="60" cy="34" r="21" fill="none" stroke="#1d1d1d" stroke-width="8"/>`],
- spring:['小拉簧','细钢丝绕成的小弹簧，两头有钩；线径 0.5、外径 5、长 15–20',`<path d="M12 36 q-6 -10 4 -10 h6 ${Array.from({length:12},()=> 'l3 -8 l3 16 l1 -8').join(' ')} h6 q10 0 4 10" fill="none" stroke="#6c727c" stroke-width="2"/>`],
+ spring:['小拉簧（这里唯一真正的弹簧）','细钢丝绕成的小弹簧，两头各一个钩；套装里挑小号的',`<path d="M12 36 q-6 -10 4 -10 h6 ${Array.from({length:12},()=> 'l3 -8 l3 16 l1 -8').join(' ')} h6 q10 0 4 10" fill="none" stroke="#6c727c" stroke-width="2"/>`],
  magnet:['钕磁铁 Ø6×2','很小的银色圆片，吸力很强；用记号笔在“会触发霍尔”那面点了一个点',`<path d="M42 30 v8 a18 7 0 0 0 36 0 v-8" class="f-steel"/><ellipse cx="60" cy="30" rx="18" ry="7" fill="#c8ced6" stroke="#555" stroke-width=".8"/><circle cx="60" cy="30" r="2.2" fill="#111"/>${T(60,62,'黑点 = 记号')}`],
  hall:['霍尔传感器 A3144','黑色小方块（4 × 3 mm），一面斜切、印着 3144，下面 3 只脚',`<path d="M46 8 h28 v20 l-3 4 h-22 l-3 -4 z" fill="#151515"/><text x="60" y="22" text-anchor="middle" class="g-tw">3144</text>${[52,60,68].map(x=>`<line x1="${x}" y1="32" x2="${x}" y2="64" stroke="#9aa0a8" stroke-width="1.6"/>`).join('')}`],
  led:['唱针灯 LED（5 mm 草帽）','平顶白色小灯，底下一圈法兰；长脚 = +，短脚 = −',`<rect x="46" y="10" width="28" height="13" rx="6" fill="#fffbe6" stroke="#999"/><rect x="40" y="23" width="40" height="5" fill="#f4f1e8" stroke="#999"/><line x1="54" y1="28" x2="54" y2="68" stroke="#9aa0a8" stroke-width="1.6"/><line x1="66" y1="28" x2="66" y2="56" stroke="#9aa0a8" stroke-width="1.6"/>${T(40,66,'长 +','end','g-ts')}${T(72,60,'短 −','start','g-ts')}`],
@@ -47,7 +47,7 @@ const PART={
  s6_34:['#6 × 3/4″ 沉头自攻螺丝','平头（锥形）、尖尾；长 19 mm',screw(84,'csk',true,9,'3/4″ ≈ 19 mm')],
  m4x25:['M4 × 25 盘头螺丝','圆头、平尾、细螺纹；长 25 mm',screw(92,'pan',false,10,'25 mm')],
  m4nut:['M4 螺母','小六角螺母，对边 7 mm',nut(13,'f-steel','')],
- m4spring:['M4 弹簧垫圈','开口的钢圈，有一点扭曲 = 防松',`<path d="M60 12 a22 22 0 1 1 -6 0.8" fill="none" stroke="#9aa0a8" stroke-width="7"/><line x1="54" y1="6" x2="60" y2="18" stroke="#fff" stroke-width="3"/>`],
+ m4spring:['M4 弹簧垫圈（不是弹簧）','开口的小钢圈，开口两端一高一低；拧紧螺母时被压平，起防松作用',`<path d="M60 12 a22 22 0 1 1 -6 0.8" fill="none" stroke="#9aa0a8" stroke-width="7"/><line x1="54" y1="6" x2="60" y2="18" stroke="#fff" stroke-width="3"/>`],
  m4nyl:['M4 尼龙垫圈','白色小塑料圈，中孔 4',`<circle cx="60" cy="34" r="16" class="f-nyl"/><circle cx="60" cy="34" r="5" class="g-hole"/>`],
  m3x8:['M3 × 8 螺丝 + 螺母','细小的机械螺丝（平尾），配 M3 螺母',screw(34,'mach',false,7,'8 mm')+hex(96,34,10,'f-steel')+`<circle cx="96" cy="34" r="4" class="g-hole"/>`],
  m3x16:['M3 × 16 螺丝 + 防松螺母','防松螺母里面有一圈白色尼龙',screw(64,'mach',false,7,'16 mm')+hex(100,34,10,'f-steel')+`<circle cx="100" cy="34" r="6" fill="#f3efe2"/><circle cx="100" cy="34" r="3.6" class="g-hole"/>`],
@@ -129,6 +129,54 @@ const plateSVG=(()=>{ let s=`<svg viewBox="0 0 660 395" class="fig" role="img" a
   s+=`<line x1="165" y1="370" x2="495" y2="370" class="f-acc"/>${B(330,388,'下边 = 离两个腿孔最远的边（贴防撞粒、着地）','middle')}</svg>`; return s; })();
 
 const FIGX={
+ idlerx:{cap:'托轮的穿法（拆开看，从左到右 = 从正面穿到背面）。“弹簧垫圈”不是弹簧，是一个开口的小钢圈',svg:`<svg viewBox="0 0 700 300" class="fig" role="img" aria-label="托轮安装顺序">${AR('ix1')}
+  <line x1="10" y1="120" x2="420" y2="120" stroke="#999" stroke-dasharray="6 4"/>
+  ${B(20,24,'正面（地图盘这一侧）')}${B(410,24,'背面','end')}
+  <path d="M30 98 h10 v44 h-10 q-8 0 -8 -22 q0 -22 8 -22 z" class="f-steel"/><rect x="40" y="114" width="118" height="12" class="f-steel"/>${th(42,156,114,126,3)}
+  <path d="M184 70 h44 v6 l-12 14 v30 v30 l12 14 v6 h-44 v-6 l12 -14 v-60 l-12 -14 z" class="f-pla"/><rect x="198" y="88" width="16" height="64" fill="#3b3f46"/><rect x="202" y="113" width="8" height="14" class="g-hole"/>
+  <rect x="246" y="108" width="6" height="24" class="f-nyl"/>
+  <rect x="270" y="40" width="32" height="160" class="f-acr"/><rect x="270" y="113" width="32" height="14" fill="#fff" stroke="#5fb4cf"/>
+  <rect x="326" y="104" width="5" height="16" class="f-steel"/><rect x="329" y="120" width="5" height="16" class="f-steel"/>
+  <rect x="356" y="100" width="18" height="40" class="f-steel"/><line x1="356" y1="113" x2="374" y2="113" stroke="#555"/><line x1="356" y1="127" x2="374" y2="127" stroke="#555"/>
+  ${tag(30,62,1)}${tag(206,50,2)}${tag(249,90,3)}${tag(286,28,4)}${tag(330,84,5)}${tag(365,80,6)}
+  ${L(20,172,'① M4×25 螺丝')}${L(20,188,'（从正面往里穿）')}${L(178,184,'② V 槽轮')}${L(178,200,'（螺丝头沉进轮里）')}
+  ${L(228,236,'③ 尼龙垫圈')}${L(308,214,'④ 底板')}${L(318,160,'⑤ 弹簧垫圈')}${L(352,186,'⑥ M4 螺母')}
+  <path d="M60 280 h300" class="f-acc" marker-end="url(#ix1)"/>${L(60,274,'全部套在同一根螺丝上，按这个顺序')}
+  <line x1="450" y1="10" x2="450" y2="290" stroke="#ddd"/>
+  ${B(575,30,'⑤ 弹簧垫圈长这样','middle')}
+  <g transform="translate(520 90)"><path d="M0 -30 a30 30 0 1 1 -7 0.8" fill="none" stroke="#9aa0a8" stroke-width="10"/></g>${L(520,140,'正面看：有一道开口','middle')}
+  <g transform="translate(630 70)"><path d="M-22 6 L-2 6 L-2 -2 L22 -2" fill="none" stroke="#9aa0a8" stroke-width="6"/></g>${L(630,96,'侧面：开口处翘起','middle')}
+  <g transform="translate(575 190)"><rect x="-60" y="-20" width="120" height="14" class="f-acr"/><rect x="-14" y="-6" width="28" height="5" class="f-steel"/><rect x="-16" y="-1" width="32" height="14" class="f-steel"/><rect x="-3" y="-30" width="6" height="56" class="f-steel"/></g>
+  ${L(575,230,'背面：先套弹簧垫圈，再拧螺母','middle')}${L(575,248,'拧到垫圈被压平就到位','middle')}${L(575,266,'（再松一点点：托轮能自由转）','middle')}</svg>`},
+ bracketx:{cap:'底板背面朝你时看到的样子（按实物 1:1 比例放大 3 倍）：拉簧把摆臂末端往中心拉，驱动轮就被压在地图盘边上',svg:(()=>{
+  const a=110*PI/180, t=[-Math.sin(a),Math.cos(a)], u=[Math.cos(a),Math.sin(a)], Wf=[130*Math.cos(a),130*Math.sin(a)], k=3.2;
+  const V=(x,y)=>[270-(x-Wf[0])*k, 175-(y-Wf[1])*k], at=(dt,du)=>V(Wf[0]+dt*t[0]+du*u[0], Wf[1]+dt*t[1]+du*u[1]);
+  const pt=p=>p.map(v=>v.toFixed(1)).join(','), rect=(ct,cu,wt,wu)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>pt(at(ct+i*wt/2,cu+j*wu/2))).join(' ');
+  const W=at(0,0), P=at(18,0), F=at(-18,0), A=at(-18,-14), M=at(0,8);
+  let g=`<svg viewBox="0 0 720 410" class="fig" role="img" aria-label="摆臂、电机和拉簧（背面看）">${AR('bx1')}<rect x="0" y="${V(0,150)[1]}" width="440" height="${310-V(0,150)[1]}" class="f-acr"/>`;
+  g+=`<path d="${Array.from({length:41},(_,i)=>{const b=(88+i*1.1)*PI/180; const q=V(120*Math.cos(b),120*Math.sin(b)); return (i?'L':'M')+pt(q);}).join(' ')}" fill="none" stroke="#5fb4cf" stroke-width="2" stroke-dasharray="7 5"/>`;
+  g+=`<polygon points="${rect(0,0,9,14)}" class="g-holeC"/>`;
+  g+=`<polygon points="${rect(0,4,48,32)}" fill="#3a3f4b" stroke="#1d1d1d" opacity=".92"/>`;
+  g+=`<circle cx="${M[0]}" cy="${M[1]}" r="${14*k}" fill="#c3c8cf" stroke="#666" opacity=".55"/><polygon points="${rect(0,23.5,17.5,4)}" fill="#2f63c9" opacity=".8"/>`;
+  [[-17.5,8],[17.5,8]].forEach(([x,y])=>{const q=at(x,y); g+=`<circle cx="${q[0]}" cy="${q[1]}" r="5" class="f-steel"/>`;});
+  g+=`<circle cx="${W[0]}" cy="${W[1]}" r="8" fill="#f0a040" stroke="#a0521a" stroke-width="1.5"/>`;
+  g+=`${hex(P[0],P[1],9,'f-steel')}<circle cx="${P[0]}" cy="${P[1]}" r="5" fill="#f3efe2"/><circle cx="${P[0]}" cy="${P[1]}" r="3" fill="#777"/>`;
+  g+=`<circle cx="${F[0]}" cy="${F[1]}" r="4" fill="#fff" stroke="#111"/>${hex(A[0],A[1],9,'f-steel')}<circle cx="${A[0]}" cy="${A[1]}" r="3" fill="#777"/>`;
+  const n=7, sp=Array.from({length:n*2+1},(_,i)=>{const f=.18+.64*i/(n*2), q=[F[0]+(A[0]-F[0])*f, F[1]+(A[1]-F[1])*f], d=[A[0]-F[0],A[1]-F[1]], L=Math.hypot(...d), w=(i%2?7:-7); return pt([q[0]-d[1]/L*w, q[1]+d[0]/L*w]);}).join(' L');
+  g+=`<path d="M${pt(F)} L${pt([F[0]+(A[0]-F[0])*.18,F[1]+(A[1]-F[1])*.18])} L${sp} L${pt([F[0]+(A[0]-F[0])*.82,F[1]+(A[1]-F[1])*.82])} L${pt(A)}" fill="none" stroke="#c33" stroke-width="2.4"/>`;
+  const W2=at(0,-11); g+=`<path d="M${pt(at(0,-2.5))} L${pt(W2)}" class="f-acc" marker-end="url(#bx1)"/>`;
+  const lead=(q,x,y,txt,anc='start')=>`<line x1="${q[0]}" y1="${q[1]}" x2="${x}" y2="${y}" class="g-lead"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" class="g-dot"/>${L(x+(anc==='start'?4:-4),y+4,txt,anc)}`;
+  g+=lead(P,455,190,'① 枢轴：M3×16 从正面穿，背面防松螺母')+lead(A,455,250,'② 锚点：M3×10 从正面穿，背面螺母')+lead([(F[0]+A[0])/2,(F[1]+A[1])/2],455,220,'③ 拉簧（红）')
+   +lead(F,455,160,'摆臂末端的小孔（挂簧）')+lead(M,455,110,'28BYJ-48（在摆臂后面）')+lead(at(0,23.5),455,80,'蓝色线盒朝外')+lead(W,455,135,'电机轴 / 驱动轮（橙）')
+   +lead(at(0,-24),455,290,'地图盘边缘（在底板另一面）');
+  g+=`${L(150,300,'橙色箭头：弹簧一拉，轮子就压向地图盘')}${B(10,22,'底板正面朝下架在盒子上，背面朝你')}${L(10,40,'底板上边',)}`;
+  /* 挂钩细节 */
+  g+=`<line x1="10" y1="320" x2="710" y2="320" stroke="#ddd"/>${B(10,344,'挂钩细节（侧面看）')}
+   <g transform="translate(110 380)"><rect x="-70" y="0" width="140" height="18" class="f-acr"/><rect x="-3" y="-26" width="6" height="44" class="f-steel"/><rect x="-11" y="-26" width="22" height="8" class="f-steel"/>
+   <ellipse cx="0" cy="-6" rx="9" ry="3" fill="none" stroke="#c33" stroke-width="2"/><path d="M9 -6 h50" stroke="#c33" stroke-width="2"/><text x="-16" y="-20" text-anchor="end" class="f-ms">螺母</text><text x="-74" y="13" text-anchor="end" class="f-ms">底板</text><text x="62" y="-2" class="f-ms">→ 弹簧</text></g>
+   ${L(230,350,'锚点：弹簧钩套在螺丝杆上，夹在底板和螺母之间，再拧紧螺母')}
+   ${L(230,370,'摆臂那头：钩子直接钩进摆臂末端的小孔')}${L(230,390,'挂好后弹簧要被拉长（圈和圈之间看得到缝）才有力')}`;
+  return g+'</svg>'; })()},
  plate:{cap:'底板正面：所有孔的位置（按切割文件 1:1 比例缩小）',svg:plateSVG},
  pipecut:{cap:'切灯管：先量、再拧螺母、再锯、最后把螺母拧出来修螺纹',svg:`<svg viewBox="0 0 660 400" class="fig" role="img" aria-label="切灯管步骤">${AR('pc1')}
   ${tag(16,28,1)}${B(34,33,'量好、缠胶带（按比例：整根 36″ ≈ 914 mm）')}
@@ -264,11 +312,11 @@ const EX={
 
  '贴底边防撞粒':{parts:[['bumper',4],['plate',1]],figx:['bumpers'],v:{m:1,hl:['底边防撞粒'],dir:[.25,-1.2,.8],at:[-80,-150,-3,48],zoom:1,szoom:1},
    lab:[['防撞粒（圆头朝下）',[-120,-150,-3.2]],['防撞粒',[40,-150,-3.2]],['底板下边',[-80,-148,0]]]},
- '装 2 个托轮':{parts:[['p_idler',2,'已压好轴承'],['m4x25',2],['m4nyl',2],['m4spring',2],['m4nut',2]],figx:['idler'],v:{m:2,hl:['V 槽托轮'],fit:['V 槽托轮 · 左'],dir:'edge',zoom:2.4,szoom:1.1},
-   lab:[['V 槽轮（里面压着 624ZZ）',[IDL[0]+9,IDL[1],5]],['M4×25 螺丝头沉在轮里',[IDL[0],IDL[1],7.5]],['尼龙垫圈（轮和底板之间）',[IDL[0]+4,IDL[1],.4]],['背面：弹簧垫圈 + M4 螺母',[IDL[0],IDL[1],-9]],['底板',[IDL[0]-14,IDL[1]+18,-3]]]},
+ '装 2 个托轮':{parts:[['p_idler',2,'已压好轴承'],['m4x25',2],['m4nyl',2],['m4spring',2],['m4nut',2]],figx:['idlerx'],v:{m:2,hl:['V 槽托轮'],fit:['V 槽托轮 · 左'],dir:[.15,-1,.45],zoom:2.4,szoom:1.15},
+   lab:[['V 槽轮（里面压着 624ZZ）',[IDL[0]+9,IDL[1],5]],['M4×25 螺丝头沉在轮里',[IDL[0],IDL[1],7.5]],['尼龙垫圈（轮和底板之间）',[IDL[0]+4,IDL[1],.4]],['背面：弹簧垫圈 + M4 螺母',[IDL[0],IDL[1],-9]],['底板正面',[IDL[0]+16,IDL[1]-6,0]],]},
  '电机装到摆臂上':{parts:[['motor',1],['p_bracket',1],['m3x8',2]],v:{m:3,solo:['28BYJ-48','电机摆臂支架'],hl:['28BYJ-48','电机摆臂支架'],dir:'backn',zoom:1.1},
    lab:[['28BYJ-48（耳朵用 2 颗 M3×8 固定）','@28BYJ-48'],['摆臂支架','@电机摆臂支架']]},
- '摆臂装到底板背面':{parts:[['m3x16',1,'枢轴'],['m3x10',1,'锚点'],['spring',1]],figx:['bracket'],v:{m:3,hl:['电机摆臂支架','拉簧','28BYJ-48'],fit:['电机摆臂支架','拉簧'],dir:'backn',zoom:1.5},
+ '摆臂装到底板背面':{parts:[['m3x16',1,'枢轴'],['m3x10',1,'锚点'],['spring',1,'挑一根钩到钩内侧 < 11 mm 的']],figx:['bracketx'],v:{m:3,hl:['电机摆臂支架','拉簧','28BYJ-48'],fit:['电机摆臂支架','拉簧'],dir:'backn',zoom:1.5},
    lab:[['枢轴 M3×16 + 防松螺母',[-61.38,116,-10]],['拉簧',[-25,121,-11]],['锚点 M3×10',[-22.76,115.16,-8]],['电机','@28BYJ-48']]},
  '装驱动轮':{parts:[['p_wheel',1,'已装好 O 型圈和后挡圈']],v:{m:3,hl:['地图盘驱动轮'],fit:['地图盘驱动轮'],dir:[.6,-.3,1],zoom:2.6,szoom:1.5},
    lab:[['驱动轮（压在电机轴上）',[WD[0]+10,WD[1],9]],['O 型圈',[WD[0]-8.7*.342,WD[1]+8.7*.94,5.6]],['长圆孔',[WD[0]+3,WD[1]-6,0]]]},
