@@ -155,7 +155,7 @@ const FIG = {
  hall:`<svg viewBox="0 0 260 170" class="fig" role="img" aria-label="A3144 引脚"><rect x="80" y="20" width="100" height="62" rx="6" class="f-mod"/><text x="130" y="48" text-anchor="middle" class="f-ml">3144</text><text x="130" y="68" text-anchor="middle" class="f-ms">印字面朝你</text>
   <line x1="100" y1="82" x2="100" y2="140" class="f-w w5"/><line x1="130" y1="82" x2="130" y2="140" class="f-w wg"/><line x1="160" y1="82" x2="160" y2="140" class="f-w sig"/>
   <text x="100" y="158" text-anchor="middle" class="f-pin">VCC</text><text x="130" y="158" text-anchor="middle" class="f-pin">GND</text><text x="160" y="158" text-anchor="middle" class="f-pin">OUT</text></svg>`,
- idler:`<svg viewBox="0 0 340 210" class="fig" role="img" aria-label="托轮剖面"><rect x="20" y="140" width="300" height="18" class="f-acr"/><text x="324" y="153" class="f-ms">底板</text>
+ idler:`<svg viewBox="0 0 440 210" class="fig" role="img" aria-label="托轮剖面"><rect x="20" y="140" width="300" height="18" class="f-acr"/><text x="324" y="153" class="f-ms">底板</text>
   <rect x="160" y="40" width="8" height="132" class="f-steel"/><rect x="150" y="30" width="28" height="10" rx="3" class="f-steel"/><rect x="150" y="158" width="28" height="12" class="f-steel"/>
   <rect x="146" y="126" width="36" height="14" class="f-nyl"/><text x="190" y="137" class="f-ms">垫圈 / 隔柱</text>
   <path d="M136 56 L192 56 L192 66 L172 90 L192 114 L192 124 L136 124 L136 114 L156 90 L136 66 Z" class="f-pla"/>
@@ -212,7 +212,7 @@ const STEPS = [
  {ph:0,t:'布置工作台',min:10,m:12,cam:'iso',items:['铺一块切割垫或厚纸板','烙铁支架放在远离亚克力和打印件的一侧','打开窗户通风（焊锡烟）','准备一个“用完了”的空盒，用完的零件包装扔进去，桌面保持清爽']},
 
  {ph:1,t:'检查亚克力件',min:10,m:1,cam:'front',items:['保护膜先别撕，最后装地图盘时再撕','数一下底板上的孔：中心孔 1、腿孔 2、托轮孔 2、长圆孔 1、霍尔方孔 1、若干 M3 小孔','分清底板的“下边”：离两个腿孔最远的那条边','地图盘中孔 Ø30；从正面看，地图是正的']},
- {ph:1,t:'切灯管（3 段）',min:20,m:1,cam:'iso',items:['在 36" 灯管上量出 283 mm、283 mm、30 mm 三段，缠胶带标记（剩下约 30 cm 留着备用）','每个切口外侧先拧一颗灯管螺母','钢锯慢慢锯断，锯口用锉刀或砂纸去毛刺','把螺母往外拧出来：它会顺便把切口处的螺纹修好','两段 283 mm 长度差不超过 1 mm（否则整机会歪）；30 mm 那段是中心管'],warn:'戴手套；钢管切口很锋利。'},
+ {ph:1,t:'切灯管（3 段）',min:20,m:1,cam:'iso',items:['看图 ①：在 36" 灯管上量出 283 mm、283 mm、30 mm 三段，每个分界缠一圈纸胶带（剩下约 30 cm 留着备用）','看图 ②：在第一条胶带旁边约 1 cm 拧上一颗灯管螺母（黄铜六角，见上面零件卡）。它只是当“修螺纹”的工具，放在胶带哪一侧都行，用手拧到不晃就停','贴着胶带用钢锯慢慢锯断，锯口用锉刀或砂纸去毛刺','看图 ③：把螺母朝切口方向一直拧，直到从切口那头掉出来：切口处被锯坏的螺纹就顺便修好了（拧不动 → 再锉一下毛刺）','另外两刀照做。两段 283 mm 长度差不超过 1 mm（否则整机会歪）；30 mm 那段是中心管'],warn:'戴手套；钢管切口很锋利。'},
  {ph:1,t:'预攻自攻螺丝孔',min:15,m:5,cam:'rear',need:'#6 钣金螺丝、十字螺丝刀',items:['所有打印件的螺丝孔都是 Ø2.9 底孔，配 McMaster 套装里的 #6 钣金螺丝，不用热熔螺母','后盒前壁：3 个（防转，#6×1/2"）','后盒边沿：3 个（后盖，#6×3/8"）','后盒里的 4 根洞洞板定位销不用螺丝，先不用管','前盒（v7 小鸟）不用螺丝，跳过：底座的定位销和弹片是直接卡进罩子的','唱臂塔座底部：3 个（#6×1/2"）','唱臂托架底部：1 个（#6×1/2"）','每个孔先用一颗螺丝慢慢拧到底再退出来，攻出螺纹；正式装的时候就很好拧'],warn:'别拧太紧：拧到螺丝头贴住就停。PLA 比较脆，拧得太猛螺丝柱会裂；螺纹拧滑了就换 #8 螺丝。'},
  {ph:1,t:'托轮压轴承，塔座放螺母',min:10,m:2,cam:'edge',items:['2 个 624ZZ 分别压进 2 个 V 槽轮（放在桌面上用掌心慢慢压，或用台钳）','用手指拨一下，都能顺滑转动','1 颗 M8 螺母放进唱臂塔座底面的六角槽，贴一小块纸胶带，免得装的时候掉出来','打印轴套的套筒套进唱臂枢轴套的中孔试一下：能顺滑转、不晃；太紧就用砂纸打磨轴套外圆'],fig:'idler'},
  {ph:1,t:'驱动轮套 O 型圈',min:3,m:3,cam:'motors',items:['v6.2 槽轮：O 型圈套到槽轮本体的凸台上（前挡边后面那一圈），推到贴住前挡边','检查 O 型圈没有扭成麻花','后挡圈从长轴套那头套进去，喇叭口朝 O 型圈，推到顶住凸台台阶；台阶上抹一圈 AB 胶再推，别让胶流到 O 型圈上。等胶固化后转一下：O 型圈在两个挡边中间、能看到一圈完整的槽']},
@@ -274,6 +274,24 @@ const STEPS = [
  {ph:12,t:'重新烧录',min:5,m:12,cam:'rear',items:['打开后盖，Feather 用 USB-C 接电脑','Arduino IDE 重新上传 dawn_turntable.ino','串口监视器里看到 “bird model: trained”','插回充电宝，盖上后盖']},
 ];
 
+/* 合并图示补充（guide_x.js） */
+const GX=window.DawnGuideX||{PART:{},FIGX:{},EX:{}};
+STEPS.forEach(s=>{ const x=GX.EX[s.t]; if(x) Object.assign(s,x); });
+function partCard([k,q,note]){ const p=GX.PART[k]; if(!p) return ''; const [n,look,g]=p;
+  const img=g.startsWith('stl:')?`<img data-stl="${g.slice(4)}" alt="${esc(n)}">`:`<svg viewBox="0 0 120 72" aria-hidden="true">${g}</svg>`;
+  return `<div class="pcard"><div class="pimg">${img}</div><div class="ptxt"><b>${esc(n)}</b>${q?`<span class="pq">× ${q}</span>`:''}<small>${esc(look)}</small>${note?`<em>${esc(note)}</em>`:''}</div></div>`; }
+const TOOLK=new Set(['hacksaw','file','wrench','driver','gloves','mask','ruler','mtape','hotglue','epoxy','eltape','shrink','foam']);
+function partsBlock(ps){ const main=ps.filter(p=>!TOOLK.has(p[0])), tools=ps.filter(p=>TOOLK.has(p[0]));
+  return `<div class="parts">${main.length?`<div class="parts-h">这一步要用的零件</div><div class="pgrid">${main.map(partCard).join('')}</div>`:''}`+
+   (tools.length?`<div class="tools"><span class="parts-h">工具和耗材</span>${tools.map(([k,q,n])=>{const p=GX.PART[k]; return p?`<span class="tchip" title="${esc(p[1])}"><svg viewBox="0 0 120 72" aria-hidden="true">${p[2]}</svg>${esc(p[0])}${n?`<i>（${esc(n)}）</i>`:''}</span>`:'';}).join('')}</div>`:'')+`</div>`; }
+function figBlock(k){ const f=GX.FIGX[k]; if(f) return `<figure class="figwrap"><div>${f.svg}</div><figcaption>${esc(f.cap)}</figcaption></figure>`;
+  if(k==='perf') return `<div class="figwrap">${perfSVG()}</div>`; return FIG[k]?`<div class="figwrap">${FIG[k]}</div>`:''; }
+function stepFigs(s,si){ const figs=s.figx||(s.fig?[s.fig]:[]); let h=figs.map(figBlock).join('');
+  const shot=s.v&&s.shot!==false&&(s.v.hl||s.lab);
+  if(shot) h+=`<figure class="figwrap shot"><div class="shotbox" data-si="${si}" data-k="1"><span class="shotwait">正在生成图…</span></div><figcaption>装好后长这样（从 3D 模型渲染；<b class="hlkey">橙色</b> = 这一步装的零件，淡色 = 之前装好的）</figcaption></figure>`;
+  if(s.shot2) h+=`<figure class="figwrap shot"><div class="shotbox" data-si="${si}" data-k="2"><span class="shotwait">正在生成图…</span></div><figcaption>${esc(s.shot2.cap)}</figcaption></figure>`;
+  return h; }
+
 /* ================= 渲染：采购清单 ================= */
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const SRC_CLASS={'已有':'b-have','购买':'b-buy','先试已有':'b-buy','3D 打印':'b-print','激光切割':'b-laser','工具':'b-tool'};
@@ -308,7 +326,8 @@ function renderGuide(root, nav){
       html+=`<article class="step" data-si="${si}" data-m="${s.m}" data-cam="${s.cam}" id="step-${si}">
         <header><span class="st-n">${si+1}</span><h3>${esc(s.t)}</h3><span class="st-time">${s.min} 分钟</span><button class="see" data-si="${si}">在 3D 中看</button></header>
         ${s.need?`<p class="need"><b>需要：</b>${esc(s.need)}</p>`:''}
-        ${s.fig?`<div class="figwrap">${s.fig==='perf'?perfSVG():FIG[s.fig]}</div>`:''}
+        ${s.parts?partsBlock(s.parts):''}
+        ${stepFigs(s,si)}
         <ul class="chk">${items.map(it=>`<li><label><input type="checkbox" data-id="${it.id}" ${done[it.id]?'checked':''}><span>${it.html}</span></label></li>`).join('')}</ul>
         ${s.tip?`<p class="tipbox"><b>提示</b>${esc(s.tip)}</p>`:''}${s.warn?`<p class="warnbox"><b>注意</b>${esc(s.warn)}</p>`:''}
       </article>`;

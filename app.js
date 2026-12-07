@@ -394,17 +394,22 @@ fetch('land.json').then(r=>r.json()).then(topo=>{
 }).catch(()=>{});
 
 /* ===== 状态与显示 ===== */
-const st={bird:true,on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
+const st={snap:false,spec:null,bird:true,on:true,armK:1,live:true,ff:false,sim:new Date(),sel:null,xray:false,hidePlate:false,hideDiscs:false,exp:0,mode:'explore',step:99};
 function applyVis(){
   parts.forEach(p=>{
-    const show=!(p.alt==='bird'&&!st.bird)&&!(p.alt==='cap'&&st.bird)&&!(st.hidePlate&&p.plate)&&!(st.hideDiscs&&p.disc)&&(st.mode!=='guide'||p.step<=st.step);
+    const sp=st.mode==='guide'?st.spec:null, inHl=sp&&sp._hl.has(p);
+    const inStage=!sp?p.step<=st.step:(sp._solo?(sp._solo.has(p)||inHl):(p.step<=st.step||inHl))&&!sp._hide.has(p);
+    const show=!(p.alt==='bird'&&!st.bird)&&!(p.alt==='cap'&&st.bird)&&!(st.hidePlate&&p.plate)&&!(st.hideDiscs&&p.disc)&&(st.mode!=='guide'||inStage);
     p.group.visible=show;
-    const hl=(st.mode==='guide'&&p.step===st.step)||st.sel===p;
+    const hl=(st.mode==='guide'&&(sp&&sp._hl.size?inHl:p.step===st.step))||st.sel===p;
+    const ghost=sp&&sp._hl.size&&!inHl&&!p.plate&&sp.ghost!==false;
     p.group.traverse(o=>{ if(!o.isMesh)return; if(o.userData.capOnly) o.visible=!st.bird; const ms=Array.isArray(o.material)?o.material:[o.material];
       ms.forEach((m,i)=>{ const og=o.userData.o[i]; let op=og.op,tr=og.tr,dw=og.dw;
         if(st.sel&&st.sel!==p){op=Math.min(op,.06);tr=true;dw=false;}
         else if(st.xray&&p.box){op=.12;tr=true;dw=false;}
-        m.opacity=op; m.transparent=tr; m.depthWrite=dw; if(m.emissive) m.emissive.setHex(hl?0x5a2a08:0); m.needsUpdate=true; }); });
+        else if(ghost){op=Math.min(op,st.snap?.3:.22);tr=true;dw=false;}
+        if(st.snap&&p.plate&&op<.2){op=.22;}
+        m.opacity=op; m.transparent=tr; m.depthWrite=dw; if(m.emissive) m.emissive.setHex(hl?(st.snap?0xc25a10:0x5a2a08):0); m.needsUpdate=true; }); });
   });
 }
 
@@ -450,11 +455,59 @@ function tick(t){
 }
 requestAnimationFrame(tick);
 
+
+/* ===== 指南：按步骤只看 / 高亮相关零件，自动对焦；生成静态示意图 ===== */
+const byName=n=>parts.filter(p=>p.name===n||p.name.startsWith(n));
+const resolve=l=>[...new Set((l||[]).flatMap(byName))];
+function prep(spec){ if(!spec||spec._hl) return spec; spec._hl=new Set(resolve(spec.hl)); spec._solo=spec.solo?new Set(resolve(spec.solo)):null; spec._hide=new Set(resolve(spec.hide)); return spec; }
+function boxOf(ps){ dev.updateMatrixWorld(true); const b=new T.Box3(); ps.forEach(p=>p.group.traverse(o=>{ if(o.isMesh&&o.geometry.attributes.position&&o.material.blending!==T.AdditiveBlending) b.expandByObject(o); })); return b; }
+function dirOf(k){ if(Array.isArray(k)) return loc(...k).sub(loc(0,0,0)).normalize();
+  if(k==='frontn') return NRM.clone(); if(k==='backn') return NRM.clone().negate();
+  const [p,t]=VIEWS[k||'iso'](); return p.clone().sub(t).normalize(); }
+function anchor(a){ if(typeof a==='string'){ const b=boxOf(resolve([a.replace(/^@/,'')])); return b.isEmpty()?CEN.clone():b.getCenter(new T.Vector3()); } return loc(a[0],a[1],a[2]); }
+function camFor(spec,aspect){
+  let c,r; const ps=resolve(spec.fit||(spec.hl&&spec.hl.length?spec.hl:spec.solo));
+  if(spec.at){ c=loc(spec.at[0],spec.at[1],spec.at[2]); r=spec.at[3]; }
+  else if(ps.length){ const b=boxOf(ps); if(b.isEmpty()) return VIEWS[typeof spec.dir==='string'&&VIEWS[spec.dir]?spec.dir:'iso'](); c=b.getCenter(new T.Vector3()); r=Math.max(14,b.getSize(new T.Vector3()).length()/2); }
+  else return VIEWS[typeof spec.dir==='string'&&VIEWS[spec.dir]?spec.dir:'iso']();
+  const fv=32*D2R, f=Math.min(fv,2*Math.atan(Math.tan(fv/2)*aspect)), dist=r/Math.sin(f/2)*(spec.zoom||1);
+  return [c.clone().add(dirOf(spec.dir).multiplyScalar(dist)), c];
+}
+function focus(spec){ st.spec=prep(spec); st.step=spec.m??99; st.sel=null; applyVis();
+  const [p,t]=camFor(spec,camera.aspect||1.3); camAnim={p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t.clone(),k:0}; }
+let snapR=null;
+function getSnapR(){ if(!snapR){ snapR=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); snapR.outputEncoding=T.sRGBEncoding; snapR.setPixelRatio(1); } return snapR; }
+function snapshot(spec,W=960,H=560){
+  prep(spec); const R=getSnapR(); R.setSize(W,H,false);
+  const keep={mode:st.mode,spec:st.spec,step:st.step,sel:st.sel,bg:scene.background,grid:grid.visible};
+  st.mode='guide'; st.spec=spec; st.step=spec.m??99; st.sel=null; st.snap=true; applyVis();
+  let ready=true; dev.traverse(o=>{ if(o.isMesh&&!o.geometry.attributes.position){ let v=o; while(v){ if(!v.visible) return; v=v.parent; } ready=false; } });
+  if(spec.disc!==false&&parts.some(p=>p.mapTex&&p.group.visible)&&!LAND) ready=false;
+  const glow=ledGlow.map(m=>m.visible); ledGlow.forEach(m=>m.visible=false);
+  scene.background=new T.Color(0x232a36); grid.visible=false;
+  const cam=new T.PerspectiveCamera(32,W/H,1,6000), [p,t]=camFor(Object.assign({},spec,{zoom:spec.szoom??(spec.zoom||1)*.8}),W/H); cam.position.copy(p); cam.lookAt(t); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  R.render(scene,cam); const url=R.domElement.toDataURL('image/jpeg',.9);
+  const labs=(spec.lab||[]).map(([txt,a])=>{ const v=anchor(a).project(cam); return {txt,x:(v.x+1)/2*W,y:(1-v.y)/2*H}; });
+  st.snap=false; st.mode=keep.mode; st.spec=keep.spec; st.step=keep.step; st.sel=keep.sel; scene.background=keep.bg; grid.visible=keep.grid; ledGlow.forEach((m,i)=>m.visible=glow[i]); applyVis();
+  return {url,labs,W,H,ready};
+}
+/* 打印件缩略图：直接读 STL */
+const thumbCache={}, tScene=new T.Scene(); tScene.background=new T.Color(0xffffff);
+tScene.add(new T.HemisphereLight(0xffffff,0x8a8f99,.85)); { const l=new T.DirectionalLight(0xffffff,.75); l.position.set(-1,-2,3); tScene.add(l); }
+function thumb(file){ if(thumbCache[file]) return thumbCache[file];
+  return thumbCache[file]=new Promise((res,rej)=>new T.STLLoader().load('fabrication/web/'+file+'.stl.txt',geo=>{
+    geo.computeBoundingBox(); const b=geo.boundingBox, c=b.getCenter(new T.Vector3()), r=b.getSize(new T.Vector3()).length()/2;
+    const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xd8cdb8,roughness:.7,flatShading:true})); m.position.copy(c).negate(); tScene.add(m);
+    const e=new T.LineSegments(new T.EdgesGeometry(geo,35),new T.LineBasicMaterial({color:0x6b6250,transparent:true,opacity:.55})); e.position.copy(m.position); tScene.add(e);
+    const R=getSnapR(); R.setSize(360,260,false); const cam=new T.PerspectiveCamera(30,360/260,.1,5000); cam.up.set(0,0,1);
+    cam.position.set(.9,-1.5,1.25).normalize().multiplyScalar(r/Math.sin(15*D2R)*1.02); cam.lookAt(0,0,0);
+    R.render(tScene,cam); const url=R.domElement.toDataURL('image/png'); tScene.remove(m); tScene.remove(e); geo.dispose(); res(url); },undefined,rej)); }
 /* ===== 对外接口 ===== */
 window.Dawn={
   parts, st, ST, view, applyVis, TILT_DEG,
-  setMode(m){ st.mode=m; st.sel=null; if(m!=='guide') st.step=99; applyVis(); },
-  setStep(s,cam){ st.step=s; st.sel=null; applyVis(); if(cam) view(cam); },
+  setMode(m){ st.mode=m; st.sel=null; if(m!=='guide'){ st.step=99; st.spec=null; } applyVis(); },
+  setStep(s,cam){ st.step=s; st.spec=null; st.sel=null; applyVis(); if(cam) view(cam); },
+  focus, snapshot, thumb,
   setBird(b){ st.bird=b; if(st.sel&&st.sel.alt) st.sel=null; applyVis(); },
   select(p){ st.sel=(st.sel===p?null:p); applyVis(); return st.sel; },
   setArm(on){ st.on=on; }, setTimeHour(h){ st.live=false; st.ff=false; const d=new Date(st.sim); d.setUTCHours(Math.floor(h),Math.floor((h%1)*60),0,0); st.sim=d; },

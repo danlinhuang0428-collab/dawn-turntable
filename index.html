@@ -202,6 +202,38 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
 .tipbox{background:var(--ok-soft)} .warnbox{background:var(--warn-soft)}
 .tipbox b,.warnbox b{margin-right:8px} .tipbox b{color:var(--ok)} .warnbox b{color:var(--warn)}
 .g-done{margin-top:30px}
+/* 零件卡 + 图 */
+.parts{margin:12px 0 4px}
+.parts-h{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.pcard{display:flex;flex-direction:row;align-items:stretch;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.pimg{background:#fff;border-right:1px solid var(--line);flex:0 0 104px;display:grid;place-items:center;padding:4px}
+.pimg svg,.pimg img{aspect-ratio:120/72}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.tools .parts-h{margin:0 4px 0 0}
+.tchip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:2px 10px 2px 4px;background:var(--bg)}
+.tchip svg{width:36px;height:22px;background:#fff;border-radius:99px}.tchip i{font-style:normal;color:var(--muted)}
+.pimg svg,.pimg img{width:100%;height:100%;object-fit:contain;display:block}
+.pimg img:not([src]){visibility:hidden}
+.ptxt{padding:6px 8px 8px;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:2px}
+.ptxt b{font-size:13px}.ptxt .pq{font-family:var(--f-mono);font-size:12px;color:var(--accent);font-weight:700}
+.ptxt small{color:var(--muted);font-size:12px}.ptxt em{font-style:normal;font-size:12px;color:var(--fg);background:var(--accent-soft);border-radius:4px;padding:0 4px;align-self:flex-start}
+figure.figwrap{margin:10px 0}
+figure.figwrap figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center}
+.hlkey{color:#d9822b}
+.shotbox{position:relative;aspect-ratio:960/560;max-width:760px;margin:0 auto;background:#232a36;border-radius:8px;overflow:hidden}
+.shotbox svg{display:block;width:100%;height:100%}
+.shotwait{position:absolute;inset:0;display:grid;place-items:center;color:#aab3c2;font-size:13px}
+svg .g-th{stroke:#8a6a22;stroke-width:.7;opacity:.7;fill:none} svg .g-thv{stroke:#555}
+svg .g-hole{fill:var(--surface);stroke:#777;stroke-width:.8} svg .g-holeC{fill:#fff;stroke:#c0392b;stroke-width:1}
+svg .g-t{font-size:10px;fill:#555;font-family:var(--f-mono)} svg .g-ts{font-size:8.5px;fill:#777;font-family:var(--f-mono)} svg .g-tw{font-size:7px;fill:#eee;font-family:var(--f-mono)}
+svg .g-clear{fill:#d8eef5;stroke:#5fb4cf;stroke-width:1} svg .g-pin{fill:#d4a64a} svg .g-pinG{fill:#d4a64a} svg .g-holeS{fill:#555}
+svg .g-pcbg{fill:#2f7a4a;stroke:#1d4d2e} svg .g-pcbp{fill:#3a1f55;stroke:#22122f} svg .g-dark{fill:#3a3f4b;stroke:#1d1d1d}
+svg .g-lead{stroke:#333;stroke-width:.8} svg .g-dot{fill:#d9822b} svg .g-dim{stroke:#555;stroke-width:1;marker-start:none}
+svg .g-step{fill:var(--accent)} svg .g-stepn{font-size:11px;font-weight:700;fill:#1a1208;font-family:var(--f-mono)}
+svg .g-hi{fill:#f0a040;stroke:#a0521a;stroke-width:1.5} svg .g-pad{fill:#c9a24a;stroke:#8a6a22;stroke-width:.6}
+.shotbox .lab text{font-size:22px;font-family:var(--f-sans,system-ui);font-weight:600;fill:#fff;paint-order:stroke;stroke:#141820ee;stroke-width:6px;stroke-linejoin:round}
+.shotbox .lab line{stroke:#fff;stroke-width:1.6;opacity:.85} .shotbox .lab circle{fill:#d9822b;stroke:#fff;stroke-width:2}
 
 @media (max-width:900px){
   .stage{grid-template-columns:1fr}
@@ -1060,7 +1092,8 @@ void loop() {
       <div class="g-intro">
         <p class="lede" style="margin-top:6px">从采购到第一次开机，共 12 个阶段。每个勾只做一件事，做完就勾上；进度保存在这个浏览器里，关掉页面再回来也还在。</p>
         <ul class="muted">
-          <li>右边（手机上是顶部）的 3D 模型会跟着你滚动到的步骤变化，<b>橙色高亮</b>的是这一步新装上的零件。</li>
+          <li>每个装配步骤都先列出<b>要用的零件</b>（画出长什么样、要几个），再配<b>分解 / 剖面图</b>和<b>“装好后长这样”</b>的标注图。</li>
+          <li>右边（手机上是顶部）的 3D 模型只显示和这一步有关的零件，<b>橙色</b>是这一步装的，淡色是之前装好的；可以拖动旋转看细节。</li>
           <li>焊接阶段把鼠标放在一项上，布局图里对应的那根线会亮起来。</li>
           <li>先把电路在桌面上测试通过（第 3–5 阶段），再装进机器里，出问题时更好找。</li>
           <li>整机只用一个充电宝（或手机充电头）供电，不需要电源适配器。</li>
@@ -1082,9 +1115,10 @@ void loop() {
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="content.js?v=19"></script>
-<script src="app.js?v=19"></script>
-<script src="fab.js?v=19"></script>
+<script src="guide_x.js?v=20"></script>
+<script src="content.js?v=20"></script>
+<script src="app.js?v=20"></script>
+<script src="fab.js?v=20"></script>
 <script>
 (function(){
 const D=window.Dawn, C=window.DawnContent;
@@ -1124,11 +1158,25 @@ let curStep=-1;
 function focusStep(art,moveCam){
   if(!art) return; const si=+art.dataset.si; if(si===curStep&&!moveCam) return; curStep=si;
   document.querySelectorAll('.step.current').forEach(a=>a.classList.remove('current')); art.classList.add('current');
-  const s=C.STEPS[si]; D.setStep(+art.dataset.m, art.dataset.cam);
+  const s=C.STEPS[si]; if(s.v) D.focus(s.v); else D.setStep(+art.dataset.m, art.dataset.cam);
   stepcap.innerHTML=`<b>第 ${si+1} 步</b> · ${s.t}`; }
 const io=new IntersectionObserver(es=>{ if(location.hash!=='#guide')return;
   const vis=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top); if(vis[0]) focusStep(vis[0].target); },{rootMargin:'-35% 0px -55% 0px'});
 document.querySelectorAll('#guideSteps .step').forEach(a=>io.observe(a));
+// 静态示意图（从 3D 渲染 + 标注）和打印件缩略图：滚动到附近时才生成
+function drawShot(box){ const s=C.STEPS[+box.dataset.si], two=box.dataset.k==='2', v=two?s.shot2.v:s.v, lab=two?s.shot2.lab:(s.lab||[]);
+  const r=D.snapshot(Object.assign({},v,{lab})); if(!r.ready){ setTimeout(()=>drawShot(box),900); return; }
+  const W=r.W,H=r.H, L=r.labs.map((l,i)=>Object.assign(l,{i})).sort((a,b)=>a.y-b.y), side={l:[],r:[]};
+  L.forEach(l=>(l.x<W/2?side.l:side.r).push(l));
+  let g='';
+  ['l','r'].forEach(k=>{ let y0=-1e9; side[k].forEach(l=>{ let ty=Math.max(l.y,y0+36); ty=Math.min(Math.max(ty,22),H-14); y0=ty; const tx=k==='l'?14:W-14;
+    const tw=[...l.txt].reduce((a,c)=>a+(c.charCodeAt(0)>255?22:12.5),0), ex=k==='l'?tx+tw+6:tx-tw-6;
+    g+=`<g class="lab"><line x1="${ex}" y1="${ty-5}" x2="${l.x}" y2="${l.y}"/><circle cx="${l.x}" cy="${l.y}" r="4.5"/><text x="${tx}" y="${ty}" text-anchor="${k==='l'?'start':'end'}">${l.txt}</text></g>`; }); });
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${s.t} 装好后的样子"><image href="${r.url}" width="${W}" height="${H}"/>${g}</svg>`; }
+const lazy=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; lazy.unobserve(e.target); const t=e.target;
+  if(t.classList.contains('shotbox')) setTimeout(()=>drawShot(t),30);
+  else D.thumb(t.dataset.stl).then(u=>t.src=u).catch(()=>{}); }),{rootMargin:'600px 0px'});
+document.querySelectorAll('#guideSteps .shotbox, #guideSteps img[data-stl]').forEach(x=>lazy.observe(x));
 document.getElementById('guideSteps').addEventListener('click',e=>{ const b=e.target.closest('.see'); if(b) focusStep(b.closest('.step'),true); });
 document.getElementById('gNav').addEventListener('click',e=>{ const a=e.target.closest('.nav-ph'); if(!a)return; e.preventDefault(); document.getElementById('ph-'+a.dataset.ph).scrollIntoView({behavior:'smooth'}); });
 document.getElementById('gNext').onclick=()=>{ const a=C.firstOpen(); if(a){ a.scrollIntoView({behavior:'smooth'}); focusStep(a,true); const box=a.querySelector('input:not(:checked)'); if(box) setTimeout(()=>box.focus({preventScroll:true}),400); } };
