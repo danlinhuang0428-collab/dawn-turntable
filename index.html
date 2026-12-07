@@ -379,34 +379,41 @@ ul.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
 
 <section class="sec" id="circuit"><div class="wrap">
   <h2>电路与供电</h2>
-  <p class="prose">全部电路都在后盒（Ø120）里的一块 Arduino Uno 原型扩展板（当洞洞板用）上，竖放在中心管左边（从正面看），套在后盒的 4 根定位销上。Feather 和功放插在排母上，坏了可以直接拔下更换；功放转 90° 插，一半伸出板边；两个霍尔的线拧进 2.54 mm 螺丝端子；ULN2003 驱动板粘在洞洞板旁边的打印垫块上，用 6 根杜邦线接过来。扬声器在前盒里，两根线从中心螺纹管里穿到后盒，直接拧进功放自带的端子。</p>
+  <p class="prose">全部电路都在后盒（Ø120）里的一块 Arduino Uno 原型扩展板（当洞洞板用）上，竖放在中心管左边（从正面看），套在后盒的 4 根定位销上。Feather 和功放插在排母上，坏了可以直接拔下更换；功放转 90° 插，一半伸出板边；两个霍尔的线拧进 2.54 mm 螺丝端子；ULN2003 驱动板粘在洞洞板旁边的打印垫块上，用 7 根杜邦线接过来：4 根驱动电机，第 5 路空闲通道驱动唱头里的唱针灯（LED 和 10 Ω 电阻都接在 ULN 板上）。扬声器在前盒里，两根线从中心螺纹管里穿到后盒，直接拧进功放自带的端子。</p>
   <div class="svgbox">
-    <svg viewBox="0 0 960 470" role="img" aria-label="接线总图">
+    <svg viewBox="0 0 960 540" role="img" aria-label="接线总图">
       <rect class="bx" x="20" y="40" width="150" height="70" rx="6"/><text x="32" y="66" class="t-b">充电宝</text><text x="32" y="86" class="t-s">5 V ≥ 2 A，放在桌上</text><text x="32" y="102" class="t-s">（或手机充电头）</text>
       <path d="M170 75 H330" style="stroke:var(--w5);stroke-width:2.4;fill:none"/><text x="196" y="66" class="t-s">USB-C 线 1–1.5 m</text>
-      <rect class="bx mcu" x="330" y="30" width="230" height="330" rx="8"/>
+      <rect class="bx mcu" x="330" y="30" width="230" height="370" rx="8"/>
       <text x="345" y="56" class="t-b">ESP32 Feather V2</text><text x="345" y="74" class="t-s">后盒内 · USB-C 朝下</text>
       <g class="t-s"><text x="345" y="104">USB（5 V 出）</text><text x="345" y="122">GND</text>
         <text x="545" y="104" text-anchor="end">33 · BCLK</text><text x="545" y="122" text-anchor="end">32 · LRC</text><text x="545" y="140" text-anchor="end">27 · DIN</text>
         <text x="545" y="190" text-anchor="end">TX · GPIO8</text><text x="545" y="208" text-anchor="end">RX · GPIO7</text><text x="545" y="226" text-anchor="end">MI · GPIO21</text><text x="545" y="244" text-anchor="end">MO · GPIO19</text>
-        <text x="545" y="300" text-anchor="end">A5 · GPIO4</text><text x="545" y="318" text-anchor="end">A1 · GPIO25</text>
-        <text x="345" y="340">13 · 板载红灯（心跳）</text></g>
-      <rect class="bx" x="20" y="170" width="245" height="130" rx="6"/><text x="32" y="194" class="t-b">5V 总线 / GND 总线</text>
-      <text x="32" y="216" class="t-s">从 Feather 的 USB 脚分出 5 V 给：</text><text x="32" y="234" class="t-s">· 功放 VIN</text><text x="32" y="252" class="t-s">· ULN2003 +</text><text x="32" y="270" class="t-s">· 两个霍尔 VCC</text><text x="32" y="288" class="t-s">没有 12 V，没有降压模块</text>
+        <text x="545" y="262" text-anchor="end">SCK · GPIO5</text>
+        <text x="545" y="340" text-anchor="end">A5 · GPIO4</text><text x="545" y="358" text-anchor="end">A1 · GPIO25</text>
+        <text x="345" y="384">13 · 板载红灯（心跳）</text></g>
+      <rect class="bx" x="20" y="170" width="245" height="150" rx="6"/><text x="32" y="194" class="t-b">5V 总线 / GND 总线</text>
+      <text x="32" y="216" class="t-s">从 Feather 的 USB 脚分出 5 V 给：</text><text x="32" y="234" class="t-s">· 功放 VIN</text><text x="32" y="252" class="t-s">· ULN2003 +</text><text x="32" y="270" class="t-s">· 两个霍尔 VCC</text><text x="32" y="288" class="t-s">· 唱针灯 LED +（经 ULN “+”）</text><text x="32" y="308" class="t-s">没有 12 V，没有降压模块</text>
       <path d="M330 100 H290 V200 H265" style="stroke:var(--w5);stroke-width:1.8;fill:none"/>
       <rect class="bx" x="640" y="40" width="170" height="100" rx="6"/><text x="652" y="64" class="t-b">MAX98357A</text><text x="652" y="82" class="t-s">I²S 3 W 功放</text><text x="652" y="100" class="t-s">VIN 5 V · GAIN、SD 不接</text>
       <rect class="bx" x="840" y="55" width="105" height="66" rx="33"/><text x="858" y="80" class="t-b">扬声器</text><text x="858" y="98" class="t-s">前盒 · 线穿管</text>
       <path class="sig" d="M810 80 H840 M810 96 H840"/>
       <path class="sig" d="M560 100 H640"/><path class="sig" d="M560 118 H600 V112 H640"/><path class="sig" d="M560 136 H610 V124 H640"/>
-      <rect class="bx" x="640" y="170" width="170" height="96" rx="6"/><text x="652" y="194" class="t-b">ULN2003</text><text x="652" y="212" class="t-s">IN1–IN5 · + 5 V · −</text><text x="652" y="230" class="t-s">6 根 20 cm 杜邦线</text>
+      <rect class="bx" x="640" y="170" width="170" height="96" rx="6"/><text x="652" y="194" class="t-b">ULN2003</text><text x="652" y="212" class="t-s">IN1–IN4 电机 · IN5 唱针灯</text><text x="652" y="230" class="t-s">+ 5 V · − GND</text><text x="652" y="248" class="t-s">7 根 20 cm 杜邦线</text>
       <rect class="bx" x="840" y="180" width="105" height="76" rx="6"/><text x="852" y="204" class="t-b">28BYJ-48</text><text x="852" y="222" class="t-s">地图盘</text><text x="852" y="240" class="t-s">XH 插头</text>
       <path class="sig" d="M810 218 H840"/>
       <path class="sig" d="M560 186 H640"/><path class="sig" d="M560 204 H640"/><path class="sig" d="M560 222 H640"/><path class="sig" d="M560 240 H640"/>
-      <rect class="bx" x="640" y="290" width="140" height="64" rx="6"/><text x="652" y="314" class="t-b">霍尔 A3144</text><text x="652" y="332" class="t-s">唱臂开关</text>
-      <rect class="bx" x="800" y="290" width="145" height="64" rx="6"/><text x="812" y="314" class="t-b">霍尔 A3144</text><text x="812" y="332" class="t-s">地图盘零点</text>
-      <path class="sig" d="M560 296 H600 V322 H640"/><path class="sig" d="M560 314 H590 V380 H872 V354"/>
-      <text x="345" y="410" class="t-s">两个霍尔用 ESP32 内部上拉（不需要外接电阻）；VCC 接 5 V，输出是开漏，只会被拉到 3.3 V，不会伤 ESP32。</text>
-      <g transform="translate(20,430)"><rect class="w5" width="34" height="16" rx="3"/><text x="40" y="12" class="t-s">5 V</text><rect class="wg" x="90" width="34" height="16" rx="3"/><text x="130" y="12" class="t-s">信号 / 共地</text></g>
+      <path class="sig" d="M560 258 H640"/>
+      <rect class="bx" x="840" y="284" width="105" height="56" rx="6" style="stroke:var(--w5)"/><text x="852" y="306" class="t-b">唱针灯 LED</text><text x="852" y="326" class="t-s">唱头里 · 朝下照</text>
+      <path class="sig" d="M810 236 H824 V302 H840"/><rect class="bx" x="819" y="262" width="10" height="22" rx="2"/><text x="832" y="277" class="t-s">10 Ω</text>
+      <path d="M790 266 V328 H840" style="stroke:var(--w5);stroke-width:1.8;fill:none"/>
+      <text x="806" y="242" class="t-s" text-anchor="end">OUT5</text><text x="784" y="262" class="t-s" text-anchor="end">+5V</text><text x="832" y="300" class="t-s" text-anchor="end">−</text><text x="832" y="324" class="t-s" text-anchor="end">+</text>
+      <rect class="bx" x="640" y="360" width="140" height="64" rx="6"/><text x="652" y="384" class="t-b">霍尔 A3144</text><text x="652" y="402" class="t-s">唱臂开关</text>
+      <rect class="bx" x="800" y="360" width="145" height="64" rx="6"/><text x="812" y="384" class="t-b">霍尔 A3144</text><text x="812" y="402" class="t-s">地图盘零点</text>
+      <path class="sig" d="M560 336 H600 V392 H640"/><path class="sig" d="M560 354 H590 V450 H872 V424"/>
+      <text x="345" y="480" class="t-s">两个霍尔用 ESP32 内部上拉（不需要外接电阻）；VCC 接 5 V，输出是开漏，只会被拉到 3.3 V，不会伤 ESP32。</text>
+      <text x="345" y="498" class="t-s">唱针灯：唱臂放下（A5 变低）→ SCK 输出 PWM → ULN 第 5 路把 LED 负极拉低 → 0.3 秒渐亮，约 80 mA。</text>
+      <g transform="translate(20,510)"><rect class="w5" width="34" height="16" rx="3"/><text x="40" y="12" class="t-s">5 V</text><rect class="wg" x="90" width="34" height="16" rx="3"/><text x="130" y="12" class="t-s">信号 / 共地</text></g>
     </svg>
   </div>
   <div class="tbl"><table>
@@ -1075,9 +1082,9 @@ void loop() {
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="content.js?v=18"></script>
-<script src="app.js?v=18"></script>
-<script src="fab.js?v=18"></script>
+<script src="content.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script src="fab.js?v=19"></script>
 <script>
 (function(){
 const D=window.Dawn, C=window.DawnContent;

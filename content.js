@@ -144,7 +144,7 @@ function perfSVG(){
   ['BAT','EN','USB','13','12','27','33','15','32','14','SCL','SDA'].forEach(n=>s+=lab('F.'+n,n,9,3,'start'));
   ['LRC','BCLK','DIN','GAIN','SD','GND','VIN'].forEach(n=>s+=lab('M.'+n,n,-7,3,'end'));
   ['IN1','IN2','IN3','IN4','IN5'].forEach((n,i)=>s+=lab('U.'+n,String(i+1),8,3,'start'));
-  s+=`<text x="${X(16.51)}" y="${Y(25.4)-6}" class="f-ms" text-anchor="middle">ULN IN</text>`;
+  s+=`<text x="${X(16.51)}" y="${Y(25.4)-6}" class="f-ms" text-anchor="middle">ULN IN（5 = 唱针灯）</text>`;
   s+=lab('U.+','+',0,16)+lab('U.-','−',0,16)+`<text x="${X(20.32)}" y="${Y(-19.05)-9}" class="f-ms" text-anchor="middle">ULN 电源</text>`;
   [['AO','OUT'],['AV','VCC'],['AG','GND'],['HO','OUT'],['HV','VCC'],['HG','GND']].forEach(([k,t])=>s+=`<text x="${X(30)+6}" y="${Y(PIN['K.'+k][1])+3}" class="f-pin">${t}</text>`);
   return s+'</svg>';

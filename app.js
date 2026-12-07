@@ -246,7 +246,7 @@ const FX=1.27, FY=7.62;                        // Feather 中心；16P 列 px = 
 const PB=(px,py,z)=>[BC[0]-px,py,z];
 const TERM=py=>PB(23.5,py,ZB-1.6-5);           // 霍尔端子入线口（开口朝 +px）
 function flip(o,x,y,z,rz=0){ const g=new T.Group(); g.position.set(x,y,z); g.rotation.x=PI; const i=new T.Group(); i.rotation.z=rz; i.add(o); g.add(i); return g; }
-part(dev,{name:'洞洞板（焊好的主板）',cat:'电子',src:'购买 + 焊接',spec:'Arduino Uno 原型扩展板（ELECTRONICS SALON，约 53 × 69，20 × 26 孔）竖放，印字面（元件面）朝后盖、带字的凸出一端朝下；4 个 Uno 安装孔套在后盒前壁上打印的 4 根定位销上，销头点热熔胶固定；排母插 Feather 和功放（功放转 90°，一半伸出板边），2 个 3P 端子接霍尔，4P + 2P 排针接 ULN2003；没有电阻、电容、二极管',step:ST.board,ex:-2},g=>{
+part(dev,{name:'洞洞板（焊好的主板）',cat:'电子',src:'购买 + 焊接',spec:'Arduino Uno 原型扩展板（ELECTRONICS SALON，约 53 × 69，20 × 26 孔）竖放，印字面（元件面）朝后盖、带字的凸出一端朝下；4 个 Uno 安装孔套在后盒前壁上打印的 4 根定位销上，销头点热熔胶固定；排母插 Feather 和功放（功放转 90°，一半伸出板边），2 个 3P 端子接霍尔，5P + 2P 排针接 ULN2003（第 5 针 IN5 = 唱针灯）；没有电阻、电容、二极管',step:ST.board,ex:-2},g=>{
   const ol=[[-24.13,31.75],[29.21,31.75],[29.21,-32.84],[25.15,-32.84],[25.15,-35.5],[23.8,-36.83],[-7.0,-36.83],[-8.38,-35.5],[-8.38,-32.84],[-24.13,-32.84]];   // Uno 外形（元件面板坐标）
   const sh=new T.Shape(); ol.forEach(([px,py],i)=>{const [x,y]=P2(px,py); i?sh.lineTo(x,y):sh.moveTo(x,y);});
   g.add(extZ(sh,ZB-1.6,ZB,M('proto')));
@@ -262,7 +262,7 @@ part(dev,{name:'洞洞板（焊好的主板）',cat:'电子',src:'购买 + 焊�
 const E=(name,spec,obj,src='购买')=>part(dev,{name,cat:'电子',src,spec,step:ST.board,ex:-2.6},g=>g.add(obj));
 E('Adafruit ESP32 Feather V2（主控）','52 × 23 mm，ESP32 双核 240 MHz + 8 MB Flash + 2 MB PSRAM + Wi-Fi；插在洞洞板排母上（两排相距 0.8″ = 20.32 mm），USB-C 朝下，充电宝 / 电脑的线直接插这里',(()=>{const g=new T.Group(); const f=feather(); f.position.set(...P2(FX,FY),ZH); g.add(f); return g;})(),'已有');
 E('MAX98357A 功放','19.4 × 17.8，I²S 3 W D 类功放；转 90° 插在竖放的 7P 排母上，板体朝底板 +x 方向伸出洞洞板边约 7 mm（悬空没关系），喇叭端子在最外侧',flip(max98357(),P2(-13.97,0)[0]+8.3,8.89,ZH,-PI/2));
-E('ULN2003 驱动板','35 × 32，28BYJ-48 套装自带；用 2 mm 泡棉胶（或两层 1 mm）粘在后盒前壁的打印垫块上，在洞洞板右边（从正面看）；白色插座接电机，6 根 20 cm 杜邦线接洞洞板',flip(uln2003(),ULN_C[0],ULN_C[1],ZB,PI/2));
+E('ULN2003 驱动板','35 × 32，28BYJ-48 套装自带；用 2 mm 泡棉胶（或两层 1 mm）粘在后盒前壁的打印垫块上，在洞洞板右边（从正面看）；白色插座接电机，7 根 20 cm 杜邦线接洞洞板（第 7 根焊在背面芯片第 5 脚 IN5，驱动唱针灯）；背面芯片第 12 脚（OUT5）焊 10 Ω 电阻 → 唱针灯黑线，“+”排针背面焊唱针灯红线',flip(uln2003(),ULN_C[0],ULN_C[1],ZB,PI/2));
 
 // 7 走线
 function wires(name,spec,list){ part(dev,{name,cat:'线缆',src:'购买',spec,step:ST.wire,ex:-2.3},g=>{ list.forEach(([pts,c,r])=>g.add(tube(pts,r||.75,W(c)))); }); }
@@ -271,9 +271,10 @@ const off=(pts,dx,dy)=>pts.map(p=>[p[0]+dx,p[1]+dy,p[2]]);
   wires('线 · 28BYJ-48 → ULN2003（5 根）','电机自带 5 线 XH 插头，从后盒 90° 缺口进，直接插 ULN2003 板上的白色插座',
     [0,1,2,3,4].map(i=>[off([s,[-20,92,-PL.t-3],[0,57,-8],[14,40,-24],[22,12,-28],[ULN_C[0]-12,ULN_C[1]-4,ZB-8]],(i-2)*1.4,0),[WC.blue,WC.pink,WC.yellow,WC.orange,WC.red][i]])); }
 { const ux=k=>ULN_C[0]+3-6.35+k*2.54, uy=ULN_C[1]+15.5, uz=ZB-11;
-  wires('杜邦线 · ULN2003 ↔ 洞洞板（6 根 20 cm）','母对母杜邦线 20 cm：IN1–IN4 插 4P 排针，+ − 插 2P 排针',
+  wires('杜邦线 · ULN2003 ↔ 洞洞板（7 根 20 cm）','母对母杜邦线 20 cm：IN1–IN4 插 5P 排针的前 4 针，+ − 插 2P 排针；第 7 根（紫）剪掉一头焊在 ULN 芯片第 5 脚背面，另一头插 5P 排针的 IN5（唱针灯，Feather SCK 控制）',
     [24.13,21.59,19.05,16.51].map((py,i)=>[[[ux(i),uy,uz],[ux(i),32,-40],[-10,32+i,-43],PB(16.51,py,ZH-4)],[WC.orange,WC.yellow,WC.green,WC.blue][i]]).concat(
-    [19.05,21.59].map((px,i)=>[[[ux(4+i),uy,uz],[ux(4+i)+4,-10,-38],[20,-30,-42],[-20,-32,-43],PB(px,-19.05,ZH-4)],[WC.red,WC.black][i]]))); }
+    [19.05,21.59].map((px,i)=>[[[ux(4+i),uy,uz],[ux(4+i)+4,-10,-38],[20,-30,-42],[-20,-32,-43],PB(px,-19.05,ZH-4)],[WC.red,WC.black][i]])).concat(
+    [[[[ULN_C[0]-4,ULN_C[1]+2,ZB-2],[ULN_C[0]-6,ULN_C[1]+10,uz],[ux(0)-3,30,-40],[-10,28,-43],PB(16.51,13.97,ZH-4)],WC.purple]])); }
 wires('线 · 唱臂霍尔（3 根）','26 AWG 三芯，从塔座中孔穿到底板背面，理线扣固定，从后盒 45° 缺口进盒，绕到洞洞板左边（从正面看），拧进“唱臂”3P 端子：OUT / VCC / GND',
   [0,1,2].map(i=>[[[PIVOT[0],PIVOT[1],-PL.t-1],[96,64,-PL.t-3],[40,40,-8],[14,44,-26],[-24,44,-36],[-49,20,-30],[-48,[11.43,8.89,6.35][i],ZB-6],TERM([11.43,8.89,6.35][i])],[WC.yellow,WC.red,WC.black][i]]));
 { const [hx,hy]=[PIVOT[0]+15.5*Math.cos(A_ON), PIVOT[1]+15.5*Math.sin(A_ON)];
